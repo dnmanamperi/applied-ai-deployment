@@ -1,0 +1,55 @@
+name: ML Quality Gate and Container Verification CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  ml-pipeline-and-quality-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate Synthetic Substation Telemetry Data
+        run: |
+          python src/dataset.py --samples 2500 --output data/transformer_telemetry.csv
+
+      - name: Run Model Training & Evaluation Pipeline
+        run: |
+          python src/train.py --version 1.0.0
+          python src/evaluate.py --model artifacts/models/transformer_fault_v1.0.0.joblib --enforce-gate
+
+      - name: Test Quality Gate Failure Handling (Intentionally Degraded Candidate)
+        run: |
+          echo "Simulating model training regression..."
+          python src/train.py --version 0.9.0-degraded --fail-mode
+          # Verify the gate rejects the degraded model and returns non-zero code
+          if python src/evaluate.py --model artifacts/models/transformer_fault_v0.9.0-degraded.joblib --enforce-gate; then
+            echo "Error: Gate should have rejected degraded model!"
+            exit 1
+          else
+            echo "Success: Registration gate successfully blocked degraded model candidate."
+          fi
+
+      - name: Register Approved Candidate in Model Registry
+        run: |
+          python src/registry.py register --version 1.0.0 --artifact artifacts/models/transformer_fault_v1.0.0.joblib
+          python src/registry.py approve --version 1.0.0 --approver "CI-Automated-Testing"
+
+      - name: Run Test Suite (Unit, Auth, PII, Guardrails, Fallbacks)
+        run: |
+          pytest tests/ -v

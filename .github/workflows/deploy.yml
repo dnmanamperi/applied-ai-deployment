@@ -1,0 +1,113 @@
+name: CD Deploy Approved Model to Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      model_version:
+        description: "Approved Model Version to deploy (must have APPROVED status in Registry)"
+        required: true
+        default: "1.0.0"
+      environment:
+        description: "Target deployment environment"
+        required: true
+        default: "production"
+        type: choice
+        options:
+          - staging
+          - production
+      action:
+        description: "Deployment action"
+        required: true
+        default: "deploy"
+        type: choice
+        options:
+          - deploy
+          - rollback
+
+jobs:
+  deploy-approved-model:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Dependencies
+        run: |
+          pip install -r requirements.txt
+
+      - name: Verify Model Registry Approval State
+        run: |
+          echo "Verifying model package status for version: ${{ github.event.inputs.model_version }}"
+          python -c "
+          import json, sys
+          from src.registry import ModelRegistry
+          reg = ModelRegistry()
+          v = '${{ github.event.inputs.model_version }}'
+          pkg = reg.manifest['packages'].get(v)
+          if not pkg:
+              print(f'Error: Model version {v} not found in Registry.')
+              sys.exit(1)
+          if pkg['status'] != 'APPROVED':
+              print(f'Error: Model version {v} status is {pkg[\"status\"]}, must be APPROVED for deployment.')
+              sys.exit(1)
+          print(f'Approval verified: Version {v} is APPROVED by {pkg[\"approval\"][\"approved_by\"]}')
+          "
+
+      - name: Execute Deployment / Rollback Promotion
+        run: |
+          if [ "${{ github.event.inputs.action }}" = "rollback" ]; then
+            echo "Executing rollback drill to target version: ${{ github.event.inputs.model_version }}"
+            python src/registry.py rollback --target-version ${{ github.event.inputs.model_version }}
+          else
+            echo "Promoting approved version to active production: ${{ github.event.inputs.model_version }}"
+            python src/registry.py promote --version ${{ github.event.inputs.model_version }}
+          fi
+
+      - name: Smoke Test and Authenticated Endpoint Verification
+        env:
+          API_AUTH_TOKEN: ${{ secrets.API_AUTH_TOKEN || 'substation-secret-key-2026' }}
+        run: |
+          echo "Starting API server in background..."
+          uvicorn src.serve:app --host 127.0.0.1 --port 8000 &
+          SERVER_PID=$!
+          sleep 3
+
+          echo "1. Testing Health Endpoint..."
+          curl -f http://127.0.0.1:8000/health || exit 1
+
+          echo "2. Testing Unauthenticated Request (Expect 401 Unauthorized)..."
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d '{}')
+          if [ "$HTTP_STATUS" != "401" ]; then
+            echo "Security Error: Endpoint allowed unauthenticated access! Status: $HTTP_STATUS"
+            kill $SERVER_PID
+            exit 1
+          fi
+          echo "Success: Unauthenticated request rejected with 401."
+
+          echo "3. Testing Authenticated Inference..."
+          curl -s -X POST http://127.0.0.1:8000/predict \
+            -H "Content-Type: application/json" \
+            -H "X-API-Key: $API_AUTH_TOKEN" \
+            -d '{
+              "substation_id": "SUB-401",
+              "transformer_id": "TR-01",
+              "voltage_kv": 125.0,
+              "current_load_amps": 650.0,
+              "thd_voltage_pct": 5.2,
+              "neutral_current_amps": 22.0,
+              "winding_temp_c": 91.0,
+              "oil_temp_c": 76.0,
+              "h2_ppm": 320.0,
+              "ch4_ppm": 110.0,
+              "c2h2_ppm": 55.0,
+              "vibration_mms": 4.8
+            }' | grep "ARCING_FAULT" || (kill $SERVER_PID && exit 1)
+
+          echo "Smoke tests passed. Terminating test server."
+          kill $SERVER_PID
