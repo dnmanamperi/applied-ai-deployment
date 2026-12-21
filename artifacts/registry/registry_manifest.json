@@ -1,0 +1,25 @@
+{
+  "model_package_group": "grid-transformer-fault-detector",
+  "active_production_version": "1.0.0",
+  "packages": {
+    "1.0.0": {
+      "version": "1.0.0",
+      "status": "APPROVED",
+      "registered_at": "2026-12-17T14:28:37.929990+00:00",
+      "artifact_path": "artifacts/models/transformer_fault_v1.0.0.joblib",
+      "metrics": {
+        "accuracy": 1.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "macro_f1": 1.0,
+        "arcing_fault_recall": 1.0
+      },
+      "approval": {
+        "approved_by": "Lead-Grid-Operations-Engineer",
+        "approved_at": "2026-12-17T14:28:38.121857+00:00",
+        "comments": "Approved for high-voltage grid deployment"
+      },
+      "deployed_at": "2026-12-17T14:28:38.306455+00:00"
+    }
+  }
+}
