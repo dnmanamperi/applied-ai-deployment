@@ -1,31 +1,23 @@
 """Production FastAPI serving application for Substation Transformer Fault Diagnostic.
 
-Features:
-- Authenticated inference via X-API-Key or Bearer token header.
-- Dynamic model version loading from Model Registry.
-- Strict input telemetry validation with Pydantic.
-- Live model version reporting in responses.
-- Health check and runtime rollback verification endpoint.
+Integrates with modular InferenceEngine and YAML configuration.
 """
 
 import os
-from pathlib import Path
-from typing import Dict, List, Optional
-import joblib
+from typing import Dict, Optional
 from fastapi import FastAPI, Header, HTTPException, Security, status
 from fastapi.security import APIKeyHeader
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
-from src.registry import ModelRegistry
+from src.configs import load_config
+from src.inference_engine import InferenceEngine
 
-API_KEY_NAME = "X-API-Key"
-api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
-
-EXPECTED_API_KEY = os.environ.get("API_AUTH_TOKEN", "substation-secret-key-2026")
+config = load_config("configs/config.yaml")
+EXPECTED_API_KEY = os.environ.get("API_AUTH_TOKEN", config.get("inference_engine", {}).get("auth_token", "substation-secret-key-2026"))
 
 app = FastAPI(
     title="Grid Transformer Fault Diagnostic API",
-    version="1.0.0",
+    version=config.get("project", {}).get("version", "1.0.0"),
     description="High-voltage substation transformer telemetry diagnosis with authenticated inference."
 )
 
@@ -52,32 +44,17 @@ class PredictionResponse(BaseModel):
     model_version: str
     status: str
 
-# In-memory model container
-_LOADED_MODEL_ARTIFACT = None
-_LOADED_VERSION = None
+# Lazy initialized engine
+_ENGINE = None
 
-def get_loaded_model():
-    global _LOADED_MODEL_ARTIFACT, _LOADED_VERSION
-    registry = ModelRegistry()
-    active_version = registry.manifest.get("active_production_version")
-    
-    if not active_version:
-        # Fallback to local default if registry empty
-        active_version = os.environ.get("ACTIVE_MODEL_VERSION", "1.0.0")
-
-    if _LOADED_VERSION != active_version or _LOADED_MODEL_ARTIFACT is None:
-        model_path = os.path.join("artifacts", "models", f"transformer_fault_v{active_version}.joblib")
-        if not os.path.exists(model_path):
-            raise RuntimeError(f"Active model artifact file not found: {model_path}")
-        _LOADED_MODEL_ARTIFACT = joblib.load(model_path)
-        _LOADED_VERSION = active_version
-        print(f"[API SERVER] Loaded model artifact version {_LOADED_VERSION}")
-
-    return _LOADED_MODEL_ARTIFACT, _LOADED_VERSION
+def get_engine():
+    global _ENGINE
+    if _ENGINE is None:
+        _ENGINE = InferenceEngine("configs/config.yaml")
+    return _ENGINE
 
 def verify_authentication(x_api_key: Optional[str] = Header(None, alias="X-API-Key"),
                           authorization: Optional[str] = Header(None)):
-    """Authenticate via X-API-Key or Bearer token"""
     token = None
     if x_api_key:
         token = x_api_key
@@ -94,10 +71,10 @@ def verify_authentication(x_api_key: Optional[str] = Header(None, alias="X-API-K
 @app.get("/health")
 def health_check():
     try:
-        _, active_version = get_loaded_model()
+        engine = get_engine()
         return {
             "status": "HEALTHY",
-            "active_model_version": active_version,
+            "active_model_version": engine._active_version,
             "service": "grid-transformer-fault-diagnostic"
         }
     except Exception as e:
@@ -108,46 +85,25 @@ def health_check():
 
 @app.post("/predict", response_model=PredictionResponse)
 def predict_fault(payload: TelemetryPayload, token: str = Security(verify_authentication)):
-    artifact, version = get_loaded_model()
-    pipeline = artifact["model"]
-    features = artifact["features"]
+    engine = get_engine()
+    telemetry_data = payload.model_dump()
+    sub_id = telemetry_data.pop("substation_id")
+    tx_id = telemetry_data.pop("transformer_id")
 
-    input_data = [[
-        payload.voltage_kv,
-        payload.current_load_amps,
-        payload.thd_voltage_pct,
-        payload.neutral_current_amps,
-        payload.winding_temp_c,
-        payload.oil_temp_c,
-        payload.h2_ppm,
-        payload.ch4_ppm,
-        payload.c2h2_ppm,
-        payload.vibration_mms,
-    ]]
-
-    preds = pipeline.predict(input_data)
-    probs = pipeline.predict_proba(input_data)[0]
-    classes = list(pipeline.classes_)
-
-    prob_dict = {cls_name: round(float(probs[i]), 4) for i, cls_name in enumerate(classes)}
-    predicted_label = str(preds[0])
-    confidence = prob_dict[predicted_label]
+    predicted_fault, confidence, prob_dict, active_version = engine.predict(telemetry_data)
 
     return PredictionResponse(
-        substation_id=payload.substation_id,
-        transformer_id=payload.transformer_id,
-        predicted_fault=predicted_label,
+        substation_id=sub_id,
+        transformer_id=tx_id,
+        predicted_fault=predicted_fault,
         confidence=confidence,
         probabilities=prob_dict,
-        model_version=version,
+        model_version=active_version,
         status="SUCCESS"
     )
 
 @app.post("/admin/reload")
 def reload_model(token: str = Security(verify_authentication)):
-    """Trigger model reload when registry promotes or rolls back a version"""
-    global _LOADED_MODEL_ARTIFACT, _LOADED_VERSION
-    _LOADED_MODEL_ARTIFACT = None
-    _LOADED_VERSION = None
-    artifact, version = get_loaded_model()
-    return {"message": "Model reloaded successfully", "active_version": version}
+    engine = get_engine()
+    v = engine.reload()
+    return {"message": "Model reloaded successfully", "active_version": v}

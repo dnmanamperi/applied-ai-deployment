@@ -1,0 +1,39 @@
+{
+  "features": [
+    "voltage_kv",
+    "current_load_amps",
+    "thd_voltage_pct",
+    "neutral_current_amps",
+    "winding_temp_c",
+    "oil_temp_c",
+    "h2_ppm",
+    "ch4_ppm",
+    "c2h2_ppm",
+    "vibration_mms"
+  ],
+  "means": {
+    "voltage_kv": 131.75649333333334,
+    "current_load_amps": 546.4125333333333,
+    "thd_voltage_pct": 4.2018755555555565,
+    "neutral_current_amps": 7.178328888888888,
+    "winding_temp_c": 77.83879999999999,
+    "oil_temp_c": 65.53137777777778,
+    "h2_ppm": 134.9382222222222,
+    "ch4_ppm": 84.22271111111111,
+    "c2h2_ppm": 10.183911111111112,
+    "vibration_mms": 3.257795555555556
+  },
+  "scales": {
+    "voltage_kv": 3.9215779608837167,
+    "current_load_amps": 169.91470948888838,
+    "thd_voltage_pct": 3.5832050510467464,
+    "neutral_current_amps": 8.018965239885926,
+    "winding_temp_c": 16.35114325272429,
+    "oil_temp_c": 14.046746475471565,
+    "h2_ppm": 149.1580416022458,
+    "ch4_ppm": 101.9297887534186,
+    "c2h2_ppm": 25.515229418109598,
+    "vibration_mms": 2.488604184049592
+  },
+  "num_samples": 2250
+}

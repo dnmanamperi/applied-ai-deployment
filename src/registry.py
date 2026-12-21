@@ -1,12 +1,4 @@
-"""Model registry and lifecycle management module.
-
-Tracks versioned model packages, evaluation metrics, approval states, and deployment pointers.
-Lifecycle states:
-- PENDING_MANUAL_APPROVAL (Initial state upon passing evaluation gate)
-- APPROVED (Authorized by lead engineer / CI/CD for production deployment)
-- REJECTED (Failed quality gate or rejected by reviewer)
-- DEPRECATED (Superseded by a newer release)
-"""
+"""Model registry and lifecycle management module."""
 
 import argparse
 import datetime
@@ -27,7 +19,7 @@ class ModelRegistry:
     def _load(self) -> dict:
         if os.path.exists(self.registry_file):
             try:
-                with open(self.registry_file, "r") as f:
+                with open(self.registry_file, "r", encoding="utf-8") as f:
                     return json.load(f)
             except Exception:
                 pass
@@ -38,14 +30,15 @@ class ModelRegistry:
         }
 
     def _save(self):
-        with open(self.registry_file, "w") as f:
+        with open(self.registry_file, "w", encoding="utf-8") as f:
             json.dump(self.manifest, f, indent=2)
 
-    def register_package(self, version: str, model_artifact_path: str, eval_report_path: str) -> dict:
-        if not os.path.exists(eval_report_path):
-            raise FileNotFoundError(f"Evaluation report not found: {eval_report_path}")
+    def register_package(self, version: str, model_artifact_path: str, eval_report_path: str = None) -> dict:
+        eval_path = eval_report_path or f"results/evaluation/evaluation_report_v{version}.json"
+        if not os.path.exists(eval_path):
+            raise FileNotFoundError(f"Evaluation report not found: {eval_path}")
 
-        with open(eval_report_path, "r") as f:
+        with open(eval_path, "r", encoding="utf-8") as f:
             eval_report = json.load(f)
 
         if not eval_report.get("gate_passed", False):
@@ -138,8 +131,8 @@ def main():
     # register
     reg_parser = subparsers.add_parser("register")
     reg_parser.add_argument("--version", type=str, required=True)
-    reg_parser.add_argument("--artifact", type=str, required=True)
-    reg_parser.add_argument("--eval-report", type=str, default="artifacts/evaluation_report.json")
+    reg_parser.add_argument("--artifact", type=str, default=None)
+    reg_parser.add_argument("--eval-report", type=str, default=None)
 
     # approve
     app_parser = subparsers.add_parser("approve")
@@ -161,7 +154,9 @@ def main():
     reg = ModelRegistry()
 
     if args.command == "register":
-        reg.register_package(args.version, args.artifact, args.eval_report)
+        artifact = args.artifact or f"artifacts/checkpoints/transformer_fault_v{args.version}.joblib"
+        eval_report = args.eval_report or f"results/evaluation/evaluation_report_v{args.version}.json"
+        reg.register_package(args.version, artifact, eval_report)
     elif args.command == "approve":
         reg.approve_package(args.version, args.approver)
     elif args.command == "promote":

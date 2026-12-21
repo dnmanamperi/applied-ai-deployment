@@ -1,0 +1,44 @@
+{
+  "model_version": "1.0.0",
+  "metrics": {
+    "accuracy": 1.0,
+    "macro_precision": 1.0,
+    "macro_recall": 1.0,
+    "macro_f1": 1.0,
+    "arcing_fault_recall": 1.0
+  },
+  "per_class": {
+    "ARCING_FAULT": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "CORE_SATURATION": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "NORMAL": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "PARTIAL_DISCHARGE": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    },
+    "THERMAL_OVERHEATING": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0
+    }
+  },
+  "thresholds": {
+    "min_accuracy": 0.88,
+    "min_macro_f1": 0.85,
+    "min_arcing_recall": 0.9
+  },
+  "gate_passed": true,
+  "rejection_reasons": []
+}
