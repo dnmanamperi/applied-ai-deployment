@@ -120,3 +120,39 @@ class TelemetryDataset:
         stratify = y if self.ds_cfg.get("stratify", True) else None
 
         return train_test_split(X, y, test_size=test_size, random_state=seed, stratify=stratify)
+
+def generate_telemetry_dataset(num_samples: int = 3000, random_seed: int = 42) -> pd.DataFrame:
+    """Standalone generator for test suite backwards-compatibility."""
+    dummy_cfg = {
+        "project": {"seed": random_seed},
+        "dataset": {
+            "samples": num_samples,
+            "classes": ["NORMAL", "PARTIAL_DISCHARGE", "THERMAL_OVERHEATING", "ARCING_FAULT", "CORE_SATURATION"],
+            "raw_path": "data/transformer_telemetry.csv"
+        }
+    }
+    return TelemetryDataset(dummy_cfg).generate(num_samples=num_samples, seed=random_seed)
+
+if __name__ == "__main__":
+    import argparse
+    import sys
+    sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
+    from src.configs import load_config
+
+    parser = argparse.ArgumentParser(description="Generate synthetic electrical substation telemetry data")
+    parser.add_argument("--config", type=str, default="configs/config.yaml", help="Path to config file")
+    parser.add_argument("--samples", type=int, default=None, help="Override sample count")
+    parser.add_argument("--output", type=str, default=None, help="Override output CSV path")
+    args = parser.parse_args()
+
+    cfg = load_config(args.config)
+    if args.output:
+        cfg["dataset"]["raw_path"] = args.output
+    if args.samples:
+        cfg["dataset"]["samples"] = args.samples
+
+    ds = TelemetryDataset(cfg)
+    df = ds.generate()
+    print(f"[DATASET] Generated {len(df)} synthetic telemetry records -> {cfg['dataset']['raw_path']}")
+    print("Class distribution:\n", df["fault_label"].value_counts())
+

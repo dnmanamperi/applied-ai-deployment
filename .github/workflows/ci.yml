@@ -26,7 +26,7 @@ jobs:
 
       - name: Generate Synthetic Substation Telemetry Data
         run: |
-          python src/dataset.py --samples 2500 --output data/transformer_telemetry.csv
+          python -m src.dataset --config configs/config.yaml
 
       - name: Run Model Training & Evaluation Pipeline
         run: |
