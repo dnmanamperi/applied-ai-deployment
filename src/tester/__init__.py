@@ -1,4 +1,4 @@
-"""Model testing, metric calculation and registration gate evaluation module."""
+"""Model testing and evaluation gate module."""
 
 import json
 import os
@@ -7,6 +7,7 @@ import joblib
 import pandas as pd
 from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 
+from src.feature_engineering import FeatureEngineer
 from src.preprocessing import TelemetryPreprocessor
 from src.checkpoints import CheckpointManager
 
@@ -22,6 +23,7 @@ class ModelTester:
         self.results_dir = config.get("results", {}).get("evaluation_dir", "results/evaluation")
         os.makedirs(self.results_dir, exist_ok=True)
 
+        self.feature_engineer = FeatureEngineer(config)
         self.preprocessor = TelemetryPreprocessor(config)
         self.checkpoint_mgr = CheckpointManager(config)
 
@@ -34,8 +36,13 @@ class ModelTester:
         if not os.path.exists(val_cache_path):
             raise FileNotFoundError(f"Validation split not found at {val_cache_path}")
 
-        X_val, y_val = joblib.load(val_cache_path)
-        X_val_scaled = self.preprocessor.transform(X_val)
+        X_val_raw, y_val = joblib.load(val_cache_path)
+
+        # 1. Apply feature engineering to validation split
+        X_val_feat = self.feature_engineer.transform(X_val_raw, is_training=False)
+
+        # 2. Preprocess / Scale using fitted scaler
+        X_val_scaled = self.preprocessor.transform(X_val_feat)
 
         y_pred = model.predict(X_val_scaled)
 

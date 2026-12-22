@@ -9,7 +9,13 @@
     "h2_ppm",
     "ch4_ppm",
     "c2h2_ppm",
-    "vibration_mms"
+    "vibration_mms",
+    "temp_differential_c",
+    "neutral_ratio",
+    "total_combustible_gas_ppm",
+    "rogers_ch4_h2_ratio",
+    "rogers_c2h2_ch4_ratio",
+    "power_loss_estimate"
   ],
   "means": {
     "voltage_kv": 131.75649333333334,
@@ -20,8 +26,14 @@
     "oil_temp_c": 65.53137777777778,
     "h2_ppm": 134.9382222222222,
     "ch4_ppm": 84.22271111111111,
-    "c2h2_ppm": 10.183911111111112,
-    "vibration_mms": 3.257795555555556
+    "c2h2_ppm": 0.7457711442786069,
+    "vibration_mms": 3.257795555555556,
+    "temp_differential_c": 12.30742222222222,
+    "neutral_ratio": 0.013212793892861336,
+    "total_combustible_gas_ppm": 43.278407960199004,
+    "rogers_ch4_h2_ratio": 0.9051987074884583,
+    "rogers_c2h2_ch4_ratio": 0.05970388744656474,
+    "power_loss_estimate": 14.75164620712933
   },
   "scales": {
     "voltage_kv": 3.9215779608837167,
@@ -32,8 +44,14 @@
     "oil_temp_c": 14.046746475471565,
     "h2_ppm": 149.1580416022458,
     "ch4_ppm": 101.9297887534186,
-    "c2h2_ppm": 25.515229418109598,
-    "vibration_mms": 2.488604184049592
+    "c2h2_ppm": 0.427225839310209,
+    "vibration_mms": 2.488604184049592,
+    "temp_differential_c": 8.358603446586276,
+    "neutral_ratio": 0.014274391640413872,
+    "total_combustible_gas_ppm": 11.964598753658898,
+    "rogers_ch4_h2_ratio": 0.9714660489276161,
+    "rogers_c2h2_ch4_ratio": 0.048240931169939376,
+    "power_loss_estimate": 15.05716236993641
   },
   "num_samples": 2250
 }

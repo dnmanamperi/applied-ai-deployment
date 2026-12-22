@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "fail_mode": false,
-  "val_loss": 0.002023,
+  "val_loss": 0.003131,
   "stopped_early": false,
   "features": [
     "voltage_kv",
@@ -13,7 +13,13 @@
     "h2_ppm",
     "ch4_ppm",
     "c2h2_ppm",
-    "vibration_mms"
+    "vibration_mms",
+    "temp_differential_c",
+    "neutral_ratio",
+    "total_combustible_gas_ppm",
+    "rogers_ch4_h2_ratio",
+    "rogers_c2h2_ch4_ratio",
+    "power_loss_estimate"
   ],
   "classes": [
     "ARCING_FAULT",

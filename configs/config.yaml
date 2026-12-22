@@ -29,12 +29,22 @@ dataset:
     - ARCING_FAULT
     - CORE_SATURATION
 
+feature_engineering:
+  enabled: true
+  engineered_features:
+    - temp_differential_c
+    - neutral_ratio
+    - total_combustible_gas_ppm
+    - rogers_ch4_h2_ratio
+    - rogers_c2h2_ch4_ratio
+    - power_loss_estimate
+
 preprocessing:
   scaler: "StandardScaler"
   save_path: "artifacts/checkpoints/scaler.joblib"
 
 trainer:
-  model_type: "RandomForestClassifier" # supports RandomForestClassifier, GradientBoostingClassifier, NeuralNet
+  model_type: "RandomForestClassifier" # supports RandomForestClassifier, GradientBoostingClassifier
   n_estimators: 120
   max_depth: 14
   min_samples_split: 3
@@ -73,6 +83,7 @@ inference_engine:
 
 results:
   base_dir: "results"
+  feature_engineering_dir: "results/feature_engineering"
   preprocessing_dir: "results/preprocessing"
   training_dir: "results/training"
   evaluation_dir: "results/evaluation"

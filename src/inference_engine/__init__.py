@@ -1,4 +1,4 @@
-"""High-performance Inference Engine for Real-Time Telemetry Diagnosis."""
+"""High-performance Inference Engine for Real-Time Telemetry Diagnosis with Feature Engineering."""
 
 import json
 import os
@@ -7,12 +7,14 @@ import joblib
 import pandas as pd
 
 from src.configs import load_config
+from src.feature_engineering import FeatureEngineer
 from src.preprocessing import TelemetryPreprocessor
 from src.checkpoints import CheckpointManager
 
 class InferenceEngine:
     def __init__(self, config_path: str = "configs/config.yaml"):
         self.config = load_config(config_path)
+        self.feature_engineer = FeatureEngineer(self.config)
         self.preprocessor = TelemetryPreprocessor(self.config)
         self.checkpoint_mgr = CheckpointManager(self.config)
         self.results_dir = self.config.get("results", {}).get("inference_dir", "results/inference")
@@ -23,7 +25,6 @@ class InferenceEngine:
         self._load_active_model()
 
     def _load_active_model(self):
-        # Check active production model in registry manifest
         reg_file = "artifacts/registry/registry_manifest.json"
         v = None
         if os.path.exists(reg_file):
@@ -43,8 +44,13 @@ class InferenceEngine:
 
     def predict(self, telemetry_dict: dict) -> Tuple[str, float, Dict[str, float], str]:
         features = self.config.get("dataset", {}).get("features", [])
-        input_df = pd.DataFrame([{f: telemetry_dict[f] for f in features}])
-        input_scaled = self.preprocessor.transform(input_df)
+        input_raw_df = pd.DataFrame([{f: telemetry_dict[f] for f in features}])
+
+        # Apply feature engineering
+        input_feat_df = self.feature_engineer.transform(input_raw_df, is_training=False)
+
+        # Scale features
+        input_scaled = self.preprocessor.transform(input_feat_df)
 
         preds = self._model.predict(input_scaled)
         probs = self._model.predict_proba(input_scaled)[0]
@@ -54,7 +60,6 @@ class InferenceEngine:
         predicted_label = str(preds[0])
         confidence = prob_dict[predicted_label]
 
-        # Log prediction result to results/inference
         log_entry = {
             "predicted_fault": predicted_label,
             "confidence": confidence,
