@@ -83,9 +83,12 @@ inference_engine:
 
 results:
   base_dir: "results"
+  eda_dir: "results/eda"
   feature_engineering_dir: "results/feature_engineering"
   preprocessing_dir: "results/preprocessing"
   training_dir: "results/training"
   evaluation_dir: "results/evaluation"
   inference_dir: "results/inference"
   fm_dispatch_dir: "results/fm_dispatch"
+  plots_format: "png"
+  dpi: 200

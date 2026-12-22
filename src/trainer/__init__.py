@@ -9,6 +9,7 @@ import joblib
 from sklearn.ensemble import RandomForestClassifier
 
 from src.dataset import TelemetryDataset
+from src.dataset.eda import EDAService
 from src.feature_engineering import FeatureEngineer
 from src.preprocessing import TelemetryPreprocessor
 from src.loss import LossCalculator
@@ -24,6 +25,7 @@ class ModelTrainer:
         os.makedirs(self.training_results_dir, exist_ok=True)
 
         self.dataset_handler = TelemetryDataset(config)
+        self.eda_service = EDAService(config)
         self.feature_engineer = FeatureEngineer(config)
         self.preprocessor = TelemetryPreprocessor(config)
         self.loss_calc = LossCalculator(config)
@@ -32,6 +34,9 @@ class ModelTrainer:
 
     def train(self):
         fail_mode = self.trainer_cfg.get("fail_mode", False)
+
+        # 0. Exploratory Data Analysis & Correlation Analysis
+        self.eda_service.analyze()
 
         # 1. Dataset: Load and stratified split
         X_train_raw, X_val_raw, y_train, y_val = self.dataset_handler.load_and_split()
