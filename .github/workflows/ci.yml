@@ -1,0 +1,62 @@
+name: ML Quality Gate and Container Verification CI
+
+on:
+  push:
+    branches: [ main, fix/dataset-model-change ]
+  pull_request:
+    branches: [ main, fix/dataset-model-change ]
+
+jobs:
+  ml-pipeline-and-quality-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code Repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.11
+
+      - name: Install Dependencies
+        run: uv sync
+
+      - name: Download / Verify ETTh1 Benchmark Dataset
+        run: |
+          uv run python -c "
+          import os, urllib.request
+          os.makedirs('data', exist_ok=True)
+          if not os.path.exists('data/ETTh1.csv'):
+              url = 'https://raw.githubusercontent.com/zhouhaoyi/ETDataset/main/ETT-small/ETTh1.csv'
+              print('Downloading ETTh1.csv...')
+              urllib.request.urlretrieve(url, 'data/ETTh1.csv')
+          print('ETTh1 dataset ready.')
+          "
+
+      - name: Run Exploratory Data Analysis & Feature Normalization
+        run: |
+          uv run python -c "
+          from src.configs import load_config
+          from src.dataset.eda import EDAService
+          cfg = load_config('configs/config.yaml')
+          eda = EDAService(cfg)
+          eda.run()
+          "
+
+      - name: Run Model Training & Evaluation Pipeline
+        run: |
+          uv run python src/train.py --version 2.0.0
+          uv run python src/evaluate.py --version 2.0.0 --enforce-gate
+
+      - name: Register Approved Candidate in Model Registry
+        run: |
+          uv run python src/registry.py register --version 2.0.0 --artifact artifacts/checkpoints/transformer_v2.0.0.pt --eval-report results/evaluation/dl_evaluation_report_v2.0.0.json
+          uv run python src/registry.py approve --version 2.0.0 --approver "CI-Automation-Quality-Gate"
+          uv run python src/registry.py promote --version 2.0.0
+
+      - name: Run End-to-End Deep Learning Test Suite
+        run: |
+          uv run pytest tests/ -v

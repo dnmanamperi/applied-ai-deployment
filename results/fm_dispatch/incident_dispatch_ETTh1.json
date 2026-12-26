@@ -1,0 +1,43 @@
+{
+  "incident_id": "INC-ETTH1-2026-001",
+  "dl_forecast_and_anomaly": {
+    "model_version": "2.0.0",
+    "forecaster": "transformer",
+    "forecast_ot_c": [
+      10.141,
+      10.528,
+      10.171,
+      10.033,
+      9.687,
+      9.275
+    ],
+    "max_forecast_ot_c": 10.528,
+    "autoencoder_mse": 0.1996,
+    "is_anomaly": false,
+    "status": "NORMAL"
+  },
+  "fm_dispatch": {
+    "dispatch_plan": {
+      "fault_classification": "ANOMALY_DETECTED",
+      "severity": "MEDIUM",
+      "ppe_required": "ARC_FLASH_CAT2",
+      "root_cause_analysis": "[OFFLINE DETERMINISTIC FALLBACK] Telemetry abnormality detected. Standard precautionary electrical inspection required.",
+      "isolation_required": false,
+      "switching_procedure": [
+        {
+          "step_number": 1,
+          "component": "ANNUNCIATOR_PANEL",
+          "action": "ACKNOWLEDGE",
+          "safety_check": "Record alarm timestamp and notify control center supervisor."
+        }
+      ],
+      "regulatory_handover_notes": "[FALLBACK HANDOVER] Precautionary inspection order generated via deterministic safety fallback system."
+    },
+    "execution_source": "SAFE_DETERMINISTIC_FALLBACK",
+    "failure_reason": "FM Dependency Failure: No live FM API key configured. Exercising safe dependency handling.",
+    "pii_redactions": {
+      "personnel_names": 1
+    },
+    "input_sanitized": "Field engineer [REDACTED_NAME] (+1-555-0199) noted rising oil temperature at Substation Bank 4B."
+  }
+}

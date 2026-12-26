@@ -1,0 +1,75 @@
+# Model & Training Configuration for ETTh1 Transformer Oil Temperature Forecasting & Anomaly Detection
+
+project:
+  name: "applied-ai-deployment"
+  seed: 42
+  version: "2.0.0"
+
+dataset:
+  source: "etth1"
+  raw_path: "data/ETTh1.csv"
+  date_col: "date"
+  features:
+    - HUFL
+    - HULL
+    - MUFL
+    - MULL
+    - LUFL
+    - LULL
+  target: "OT"
+  seq_len: 24   # Past 24 hours window
+  pred_len: 6   # Forecast next 6 hours
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+
+preprocessing:
+  scaler: "StandardScaler"
+  save_path: "artifacts/checkpoints/ts_scaler.joblib"
+
+trainer:
+  model_family: "deep_learning"
+  model_type: "transformer" # "lstm", "transformer", or "autoencoder"
+  epochs: 30
+  batch_size: 64
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  hidden_dim: 64
+  num_layers: 2
+  n_heads: 4
+  dropout: 0.2
+
+loss:
+  metric: "mse"
+
+early_stopper:
+  enabled: true
+  patience: 3
+  min_delta: 0.001
+  monitor_metric: "val_loss"
+
+checkpoints:
+  directory: "artifacts/checkpoints"
+  save_best_only: true
+
+tester:
+  gate_thresholds:
+    max_mae: 2.0
+    min_r2: 0.60
+  output_report: "results/evaluation/dl_evaluation_report_v2.0.0.json"
+
+inference_engine:
+  port: 8000
+  host: "127.0.0.1"
+  auth_token: "substation-secret-key-2026"
+  active_version: "2.0.0"
+
+results:
+  base_dir: "results"
+  eda_dir: "results/eda"
+  training_dir: "results/training"
+  evaluation_dir: "results/evaluation"
+  inference_dir: "results/inference"
+  fm_dispatch_dir: "results/fm_dispatch"
+  plots_format: "png"
+  dpi: 200
