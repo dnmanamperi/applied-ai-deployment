@@ -71,3 +71,8 @@ class EDAService:
 
         print(f"[EDA] Correlation matrix & heatmap saved -> {self.eda_dir}")
         return corr_dict
+
+    def run(self, df: pd.DataFrame = None) -> dict:
+        """Alias for analyze() to support pipeline runners."""
+        return self.analyze(df)
+
