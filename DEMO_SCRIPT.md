@@ -1,6 +1,6 @@
 # 5-Minute Demonstration Playbook & Presentation Script
 
-**Project:** Smart Grid Transformer Load & Temperature Forecasting with Autoencoder Anomaly Detection & AI Dispatch  
+**Project:** Smart Grid Transformer Temperature Forecasting with Autoencoder Anomaly Detection & AI Dispatch  
 **Course:** Continuous Assessment in Applied AI Deployment (MSc in Data Science and AI, University of Moratuwa)  
 **Dataset:** Real-world benchmark ETDataset (`ETTh1.csv`) — 17,420 hourly observations  
 **Target Video Duration:** $\le 5$ Minutes  
@@ -12,7 +12,7 @@
 ### 0:00 – 0:45 | Introduction & Problem Overview
 - **What to show on screen:** Open the repository `README.md` and display the **Architecture Diagram**.
 - **Spoken script:**
-  > *"Hello, this is my demonstration for the Continuous Assessment in Applied AI Deployment. My project implements a Smart Grid Transformer Load & Temperature Forecasting and Anomaly Detection System using the benchmark ETTh1 dataset.*  
+  > *"Hello, this is my demonstration for the Continuous Assessment in Applied AI Deployment. My project implements a Smart Grid Transformer Temperature Forecasting and Anomaly Detection System using the benchmark ETTh1 dataset.*  
   > *In transmission grids, preventing transformer overheating and sudden insulation breakdown requires accurate continuous multi-step forecasting and unsupervised anomaly detection. Our pipeline implements PyTorch Multi-Head Self-Attention Transformers and LSTMs for 6-hour oil temperature forecasting, an LSTM Autoencoder for sequence anomaly scoring, automated evaluation gates, model registry governance, authenticated FastAPI serving, and an LLM dispatch engine with PII masking and safety guardrails."*
 
 ---

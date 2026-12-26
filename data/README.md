@@ -1,6 +1,6 @@
 # Dataset Directory
 
-## 1. Public Real-World Benchmark: `ETTh1.csv` (Electricity Transformer Dataset)
+## Public Real-World Benchmark: `ETTh1.csv` (Electricity Transformer Dataset)
 - **Source:** [zhouhaoyi/ETDataset](https://github.com/zhouhaoyi/ETDataset) (`ETT-small/ETTh1.csv`)
 - **Samples:** 17,420 hourly records (`2016-07-01 00:00:00` to `2018-06-26 19:00:00`)
 - **Missing Values:** 0

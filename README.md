@@ -1,4 +1,4 @@
-# Grid Substation Transformer Load & Temperature Forecasting with Autoencoder Anomaly Detection & AI Dispatch
+# Grid Substation Transformer Temperature Forecasting with Autoencoder Anomaly Detection & AI Dispatch
 
 [![Continuous Assessment](https://img.shields.io/badge/Course-MSc%20in%20Data%20Science%20%26%20AI-blue)](https://uom.lk)
 [![Module](https://img.shields.io/badge/Assessment-Applied%20AI%20Deployment-green)]()

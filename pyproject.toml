@@ -1,7 +1,7 @@
 [project]
 name = "grid-fault-applied-ai-deployment"
 version = "2.0.0"
-description = "ETTh1 Electricity Transformer Load & Temperature Forecasting with Autoencoder Anomaly Detection and Foundation Model Incident Dispatch"
+description = "ETTh1 Electricity Transformer Temperature Forecasting with Autoencoder Anomaly Detection and Foundation Model Incident Dispatch"
 readme = "README.md"
 authors = [
     { name = "Dileesha Nirmal Manamperi", email = "155967201+dnmanamperi@users.noreply.github.com" }
