@@ -6,7 +6,7 @@ Integrates with modular InferenceEngine and YAML configuration.
 import os
 from typing import Dict, List, Optional
 from fastapi import Depends, FastAPI, Header, HTTPException, Security, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
@@ -76,8 +76,13 @@ def verify_authentication(
         )
     return token
 
-@app.get("/", include_in_schema=False)
-def root():
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
+def dashboard():
+    template_path = os.path.join(os.path.dirname(__file__), "templates", "dashboard.html")
+    if os.path.exists(template_path):
+        with open(template_path, "r", encoding="utf-8") as f:
+            return f.read()
     return RedirectResponse(url="/docs")
 
 
