@@ -61,7 +61,7 @@ def get_engine():
 
 def verify_authentication(
     x_api_key: Optional[str] = Security(api_key_header),
-    authorization: Optional[str] = Header(None)
+    authorization: Optional[str] = Header(None, include_in_schema=False)
 ):
     token = None
     if x_api_key:
