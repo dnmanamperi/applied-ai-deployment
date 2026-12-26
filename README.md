@@ -95,8 +95,8 @@ flowchart TD
 
 ### 4. Technical Rigor & Reproducibility
 - **Comprehensive Documentation & Reproduction Assets**
-  - **Source Path**: [`PROPOSAL.md`](PROPOSAL.md), [`TECHNICAL_NOTE.md`](TECHNICAL_NOTE.md), [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
-  - **Implementation**: Complete end-to-end documentation covering architecture, methodology, trade-offs, and live demonstration scripts.
+  - **Source Path**: [`PROPOSAL.md`](PROPOSAL.md), [`TECHNICAL_NOTE.md`](TECHNICAL_NOTE.md), [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md), [`USER_GUIDE.md`](USER_GUIDE.md)
+  - **Implementation**: Complete end-to-end documentation covering architecture, methodology, trade-offs, interactive web dashboard guide, and live demonstration scripts.
 
 ---
 
@@ -144,10 +144,13 @@ uv run python src/registry.py status
 uv run pytest tests/ -v
 ```
 
-### 6. Start Authenticated API Service
+### 6. Start Authenticated API Service & Web Dashboard
 ```bash
-uv run uvicorn src.serve:app --host 127.0.0.1 --port 8000
+uv run uvicorn src.serve:app --host 127.0.0.1 --port 8000 --reload
 ```
+- **Interactive Visual Dashboard:** Navigate to [http://127.0.0.1:8000](http://127.0.0.1:8000) (or `/dashboard`) to test real-time 6h forecasts with Chart.js visualization, switch active forecasters (Transformer vs. LSTM), and test with preloaded telemetry scenarios.
+- **Swagger / OpenAPI Documentation:** Accessible at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) (authenticated with `X-API-Key: substation-secret-key-2026`).
+- Refer to [`USER_GUIDE.md`](USER_GUIDE.md) for full walkthrough and scenario examples.
 
 ### 7. Run Authenticated Inference
 ```bash

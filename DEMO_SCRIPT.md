@@ -48,26 +48,19 @@
 
 ---
 
-### 2:45 – 3:45 | Authenticated API Inference & Rollback Verification
-- **What to show on screen:** FastAPI server running and curl requests in terminal.
+### 2:45 – 3:45 | Web Dashboard & Authenticated API Serving
+- **What to show on screen:** Open [http://127.0.0.1:8000](http://127.0.0.1:8000) (Dashboard) in the browser, demonstrate selecting presets (Normal, Overheat, Sensor Anomaly), toggle active forecaster between Transformer and LSTM, run inference to show live Chart.js trajectory, then show Swagger UI at `/docs` with API key authorization.
 - **Commands to run / show:**
   ```bash
-  # Unauthenticated request (demonstrating rejection)
-  curl -i -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d "{}"
+  # Start the web dashboard and API server
+  uv run uvicorn src.serve:app --host 127.0.0.1 --port 8000 --reload
 
-  # Authenticated request (demonstrating valid 24-step window inference)
-  uv run python -c "
-  import requests
-  url = 'http://127.0.0.1:8000/predict'
-  headers = {'X-API-Key': 'substation-secret-key-2026'}
-  window = [{'date': f'2018-06-26 {i:02d}:00:00', 'HUFL': 5.8, 'HULL': 2.1, 'MUFL': 4.5, 'MULL': 1.8, 'LUFL': 2.2, 'LULL': 0.9, 'OT': 35.0} for i in range(24)]
-  payload = {'substation_id': 'SUB-HV-401', 'transformer_id': 'TR-01', 'window': window}
-  r = requests.post(url, json=payload, headers=headers)
-  print(r.json())
-  "
+  # Optional CLI test: Unauthenticated request (demonstrating 401 Unauthorized rejection)
+  curl -i -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d "{}"
   ```
 - **Spoken script:**
-  > *"The deployed API enforces authentication. When an unauthenticated request is sent, it is immediately rejected with HTTP 401 Unauthorized. When authenticated with our API key, it ingests a 24-hour sequence and returns the 6-hour oil temperature forecast alongside the autoencoder anomaly detection flag. If a rollback is ever needed, the registry switches pointers to a previously approved version and verifies response via smoke probes."*
+  > *"The deployed API features an interactive diagnostic dashboard and Swagger documentation at `/docs`. In the dashboard, operators can switch active deep learning forecasters between our Multi-Head Attention Transformer and LSTM, choose from preloaded telemetry scenarios, and run one-click real-time inference with interactive Chart.js trajectory visualization.*  
+  > *All endpoints enforce strict API key authentication—unauthenticated calls are rejected with HTTP 401. If a rollback is ever needed, the registry switches pointers to a previously approved version and verifies response via smoke probes."*
 
 ---
 

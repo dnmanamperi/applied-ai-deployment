@@ -21,10 +21,14 @@ Open your browser at: **[http://127.0.0.1:8000](http://127.0.0.1:8000)** (or `ht
    - **Max Peak Forecast**: Displays the maximum predicted temperature across the forecast horizon.
    - **Autoencoder Anomaly Score**: Shows telemetry reconstruction Mean Squared Error (MSE) compared against the dynamic 95th-percentile anomaly threshold.
    - **Active Model Version**: Confirms the active checkpoint (`v2.0.0`).
-3. **Preloaded Scenarios**:
-   - **Load Normal Telemetry**: Standard operating conditions (~32°C–38°C).
-   - **Load Overheat Spike**: High electrical loading telemetry that triggers thermal warnings.
-4. **Custom Substation & Transformer IDs**: Test multi-asset dispatching on the fly.
+3. **Preloaded Diagnostic Scenarios**:
+   - **Scenario 1: Normal Base Load**: Standard operating conditions (~32°C–38°C).
+   - **Scenario 2: Overheat Thermal Spike**: Severe high electrical loading telemetry that pushes oil temperature into critical warning regimes.
+   - **Scenario 3: Sensor Drift Anomaly**: Telemetry containing sequence abnormalities that trigger Autoencoder reconstruction flags.
+   - **Scenario 4: Critical Peak Emergency**: Extreme load escalation breaching safe transformer thermal limits ($>85^\circ\text{C}$).
+4. **Dynamic Active Forecaster Selection**:
+   - Toggle between **Transformer Forecaster** (Multi-Head Self-Attention, Week 7) and **LSTM Forecaster** (Recurrent Sequence, Week 6) in real time directly from the dropdown selector.
+5. **Custom Substation & Transformer IDs**: Test multi-asset dispatching on the fly.
 
 ---
 
