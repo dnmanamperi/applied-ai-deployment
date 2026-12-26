@@ -45,7 +45,23 @@ class InferenceEngine:
         model.eval()
         return model
 
-    def predict_window(self, window_records: List[dict]) -> Dict[str, object]:
+    def set_forecaster(self, forecaster_type: str) -> str:
+        """Dynamically switch active forecaster between 'transformer' and 'lstm'."""
+        target = forecaster_type.lower().strip()
+        if target not in ["transformer", "lstm"]:
+            raise ValueError(f"Unsupported forecaster '{forecaster_type}'. Choose 'transformer' or 'lstm'.")
+        model = self._load_pt_model(target)
+        if model is None:
+            raise FileNotFoundError(f"Checkpoint for '{target}' not found in {self.ckpt_dir}.")
+        self.forecaster = model
+        self.forecaster_type = target
+        return self.forecaster_type
+
+    def predict_window(self, window_records: List[dict], forecaster_override: str = None) -> Dict[str, object]:
+        if forecaster_override and forecaster_override.lower() in ["transformer", "lstm"]:
+            if forecaster_override.lower() != self.forecaster_type:
+                self.set_forecaster(forecaster_override)
+
         df = pd.DataFrame(window_records)
         df = self.ts_helper.add_time_features(df)
         X_scaled = self.scaler.transform(df[self.feature_cols].values).astype(np.float32)
