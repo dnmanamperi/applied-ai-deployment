@@ -1,10 +1,10 @@
-# Grid Substation Transformer Fault Diagnostic & AI Dispatch
+# Grid Substation Transformer Load & Temperature Forecasting with Autoencoder Anomaly Detection & AI Dispatch
 
 [![Continuous Assessment](https://img.shields.io/badge/Course-MSc%20in%20Data%20Science%20%26%20AI-blue)](https://uom.lk)
 [![Module](https://img.shields.io/badge/Assessment-Applied%20AI%20Deployment-green)]()
 [![License](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
 
-An end-to-end production AI deployment architecture combining a custom machine learning model for high-voltage substation transformer fault classification with a guardrailed foundation model for automated electrical switching orders, safety protocol handovers, and failure-resilient incident dispatch.
+An end-to-end production AI deployment architecture combining PyTorch Deep Learning models (Multi-Head Self-Attention Transformer, LSTM Forecaster, and LSTM Autoencoder) trained on the real-world **ETTh1** benchmark (17,420 hourly records) with an automated evaluation gate, model registry governance, authenticated FastAPI serving, and a guardrailed foundation model for electrical switching orders and failure-resilient incident dispatch.
 
 ---
 
@@ -52,61 +52,68 @@ flowchart TD
 
 | Assessment Criteria | Marks | Implementation & Evidence File |
 |---|---|---|
-| **Automated cloud ML pipeline** | 10 | [`src/train.py`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/src/train.py), [`src/evaluate.py`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/src/evaluate.py), [`.github/workflows/ci.yml`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/.github/workflows/ci.yml) |
-| **Evaluation gate & failure test** | 10 | [`src/evaluate.py`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/src/evaluate.py) (blocks degraded candidates with exit code 1) |
-| **Model registry, versioning & approval** | 10 | [`src/registry.py`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/src/registry.py), [`artifacts/registry/registry_manifest.json`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/artifacts/registry/registry_manifest.json) |
-| **Separate CI/CD deployment workflow** | 10 | [`.github/workflows/deploy.yml`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/.github/workflows/deploy.yml) (dispatches only for `APPROVED` packages) |
-| **Authenticated inference & verification** | 7 | [`src/serve.py`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/src/serve.py) (verifies `X-API-Key` & rejects 401s) |
-| **Rollback strategy & verification** | 3 | [`src/registry.py`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/src/registry.py) (`rollback` command & verification smoke test) |
-| **Foundation model integration** | 10 | [`src/foundation_model/client.py`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/src/foundation_model/client.py) (IEEE C57 switching dispatch) |
-| **Output validation** | 8 | [`src/foundation_model/schema.py`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/src/foundation_model/schema.py) (Strict Pydantic schema validation) |
-| **Sensitive data protection & PII** | 8 | [`src/foundation_model/pii_sanitizer.py`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/src/foundation_model/pii_sanitizer.py) (redacts names, phones, credentials) |
-| **Output safety & guardrails** | 8 | [`src/foundation_model/guardrails.py`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/src/foundation_model/guardrails.py) (IEEE interlocking & PPE rules) |
-| **Safe dependency failure handling** | 6 | [`src/foundation_model/fallback.py`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/src/foundation_model/fallback.py) (Circuit breaker to deterministic template) |
-| **Documentation & reproducibility** | 10 | [`PROPOSAL.md`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/PROPOSAL.md), [`TECHNICAL_NOTE.md`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/TECHNICAL_NOTE.md), [`DEMO_SCRIPT.md`](file:///C:/Users/User/Documents/GitHub/grid-fault-applied-ai-deployment/DEMO_SCRIPT.md) |
+| **Automated cloud ML pipeline** | 10 | [`src/train.py`](src/train.py), [`src/evaluate.py`](src/evaluate.py), [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| **Evaluation gate & failure test** | 10 | [`src/evaluate.py`](src/evaluate.py) (blocks degraded candidates with exit code 1) |
+| **Model registry, versioning & approval** | 10 | [`src/registry.py`](src/registry.py), [`artifacts/registry/registry_manifest.json`](artifacts/registry/registry_manifest.json) |
+| **Separate CI/CD deployment workflow** | 10 | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) (dispatches only for `APPROVED` packages) |
+| **Authenticated inference & verification** | 7 | [`src/serve.py`](src/serve.py) (verifies `X-API-Key` & rejects 401s) |
+| **Rollback strategy & verification** | 3 | [`src/registry.py`](src/registry.py) (`rollback` command & verification smoke test) |
+| **Foundation model integration** | 10 | [`src/foundation_model/client.py`](src/foundation_model/client.py) (IEEE C57 switching dispatch) |
+| **Output validation** | 8 | [`src/foundation_model/schema.py`](src/foundation_model/schema.py) (Strict Pydantic schema validation) |
+| **Sensitive data protection & PII** | 8 | [`src/foundation_model/pii_sanitizer.py`](src/foundation_model/pii_sanitizer.py) (redacts names, phones, credentials) |
+| **Output safety & guardrails** | 8 | [`src/foundation_model/guardrails.py`](src/foundation_model/guardrails.py) (IEEE interlocking & PPE rules) |
+| **Safe dependency failure handling** | 6 | [`src/foundation_model/fallback.py`](src/foundation_model/fallback.py) (Circuit breaker to deterministic template) |
+| **Documentation & reproducibility** | 10 | [`PROPOSAL.md`](PROPOSAL.md), [`TECHNICAL_NOTE.md`](TECHNICAL_NOTE.md), [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) |
 
 ---
 
 ## 🚀 Quickstart & Reproduction Guide
 
 ### 1. Installation
-Clone the repository and install dependencies:
+The repository is fully managed using [`uv`](https://github.com/astral-sh/uv). Install `uv` once on your machine:
 ```bash
+# macOS/Linux: curl -LsSf https://astral.sh/uv/install.sh | sh
+# Windows: powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+
 git clone https://github.com/User/grid-fault-applied-ai-deployment.git
 cd grid-fault-applied-ai-deployment
-pip install -r requirements.txt
-cp .env.example .env
+uv sync
 ```
 
 ### 2. Dataset Preparation & Training
-The pipeline ingests the real-world **ETTh1** benchmark (17,420 hourly observations). To train all deep learning models (LSTM, Transformer, LSTM Autoencoder):
+The pipeline ingests the benchmark **ETTh1** dataset (17,420 hourly observations). To train all deep learning models (Transformer, LSTM, and LSTM Autoencoder):
 ```bash
-python src/train.py --version 2.0.0
+uv run python src/train.py --version 2.0.0
 ```
 
 ### 3. Run Evaluation Gate
 ```bash
-python src/evaluate.py --version 2.0.0 --enforce-gate
+uv run python src/evaluate.py --version 2.0.0 --enforce-gate
 ```
 
 ### 4. Model Registry & Release Lifecycle
 ```bash
 # Register candidate package
-python src/registry.py register --version 2.0.0 --artifact artifacts/checkpoints/transformer_v2.0.0.pt --eval-report results/evaluation/dl_evaluation_report_v2.0.0.json
+uv run python src/registry.py register --version 2.0.0 --artifact artifacts/checkpoints/transformer_v2.0.0.pt --eval-report results/evaluation/dl_evaluation_report_v2.0.0.json
 
 # Lead Engineer approval transition
-python src/registry.py approve --version 2.0.0 --approver "Lead-Grid-Operations-Engineer"
+uv run python src/registry.py approve --version 2.0.0 --approver "Lead-Grid-Operations-Engineer"
 
 # Promote to active production
-python src/registry.py promote --version 2.0.0
+uv run python src/registry.py promote --version 2.0.0
 
 # Inspect registry state
-python src/registry.py status
+uv run python src/registry.py status
+```
+
+### 5. Run Automated End-to-End Tests
+```bash
+uv run pytest tests/ -v
 ```
 
 ### 6. Start Authenticated API Service
 ```bash
-uvicorn src.serve:app --host 127.0.0.1 --port 8000
+uv run uvicorn src.serve:app --host 127.0.0.1 --port 8000
 ```
 
 ### 7. Run Authenticated Inference
@@ -114,7 +121,7 @@ uvicorn src.serve:app --host 127.0.0.1 --port 8000
 # Negative test: Unauthenticated request (returns 401 Unauthorized)
 curl -i -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d "{}"
 
-# Positive test: Authenticated request
+# Positive test: Authenticated request with 24-step sequence window
 curl -X POST http://127.0.0.1:8000/predict \
   -H "Content-Type: application/json" \
   -H "X-API-Key: substation-secret-key-2026" \
@@ -129,7 +136,7 @@ curl -X POST http://127.0.0.1:8000/predict \
 
 ### 8. Run End-to-End Incident Diagnosis with Guardrailed FM
 ```bash
-python src/pipeline.py
+uv run python src/pipeline.py
 ```
 
 ---

@@ -31,20 +31,21 @@ jobs:
       - name: Checkout Code Repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
         with:
-          python-version: "3.11"
-          cache: "pip"
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.11
 
       - name: Install Dependencies
-        run: |
-          pip install -r requirements.txt httpx
+        run: uv sync
 
       - name: Verify Model Registry Approval State
         run: |
           echo "Verifying model package status for version: ${{ github.event.inputs.model_version }}"
-          python -c "
+          uv run python -c "
           import json, sys
           from src.registry import ModelRegistry
           reg = ModelRegistry()
@@ -63,10 +64,10 @@ jobs:
         run: |
           if [ "${{ github.event.inputs.action }}" = "rollback" ]; then
             echo "Executing rollback drill to target version: ${{ github.event.inputs.model_version }}"
-            python src/registry.py rollback --target-version ${{ github.event.inputs.model_version }}
+            uv run python src/registry.py rollback --target-version ${{ github.event.inputs.model_version }}
           else
             echo "Promoting approved version to active production: ${{ github.event.inputs.model_version }}"
-            python src/registry.py promote --version ${{ github.event.inputs.model_version }}
+            uv run python src/registry.py promote --version ${{ github.event.inputs.model_version }}
           fi
 
       - name: Smoke Test and Authenticated Endpoint Verification
@@ -74,7 +75,7 @@ jobs:
           API_AUTH_TOKEN: ${{ secrets.API_AUTH_TOKEN || 'substation-secret-key-2026' }}
         run: |
           echo "Starting API server in background..."
-          uvicorn src.serve:app --host 127.0.0.1 --port 8000 &
+          uv run uvicorn src.serve:app --host 127.0.0.1 --port 8000 &
           SERVER_PID=$!
           sleep 4
 
@@ -91,7 +92,7 @@ jobs:
           echo "Success: Unauthenticated request rejected with 401."
 
           echo "3. Testing Authenticated Window Inference Smoke Test..."
-          python -c "
+          uv run python -c "
           import requests
           url = 'http://127.0.0.1:8000/predict'
           headers = {'X-API-Key': '${{ env.API_AUTH_TOKEN }}'}
