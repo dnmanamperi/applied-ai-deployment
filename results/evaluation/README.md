@@ -1,6 +1,6 @@
-# Results: Model Evaluation & Automated Quality Gate
+# Results: Deep Learning Model Evaluation (`ETTh1`)
 
-This directory contains comprehensive evaluation reports, performance metrics, confusion matrices, and safety gate validation outputs.
+This directory contains held-out test-set evaluation metrics and comparison plots for the PyTorch Deep Learning models trained on the **ETTh1** real-world electricity transformer dataset.
 
 ---
 
@@ -8,30 +8,17 @@ This directory contains comprehensive evaluation reports, performance metrics, c
 
 | File Name | Format | Description |
 | :--- | :--- | :--- |
-| `evaluation_report_v1.0.0.json` | JSON | Formal evaluation metrics report for production candidate v1.0.0 detailing overall accuracy, macro F1, per-class recall, and gate decision. |
-| `evaluation_report_v0.9.0-degraded.json` | JSON | Rejection audit report for degraded test model v0.9.0, demonstrating safety gate enforcement. |
-| `confusion_matrix_v1.0.0.png` | Image (PNG) | Multiclass confusion matrix heatmap illustrating true vs predicted class distributions. |
-| `per_class_recall_v1.0.0.png` | Image (PNG) | Per-class validation recall bar chart with the minimum arcing recall safety threshold line ($90\%$). |
+| `dl_evaluation_report_v2.0.0.json` | JSON | Test-set MAE ($^\circ\text{C}$), RMSE ($^\circ\text{C}$), $R^2$, and Autoencoder anomaly thresholds. |
+| `forecast_comparison_v2.0.0.png` | Image (PNG) | Actual vs. LSTM vs. Transformer 6-hour-ahead Oil Temperature (`OT`) forecast comparison. |
+| `autoencoder_anomaly_dist_v2.0.0.png` | Image (PNG) | LSTM-Autoencoder reconstruction MSE distribution with 95th-percentile anomaly threshold. |
 
 ---
 
-## 2. Automated Quality Gate Policy
+## 2. Test-Set Benchmark Results (`v2.0.0`)
 
-Before any model checkpoint can be promoted to the production model registry (`artifacts/registry/registered_models.json`), it must pass the evaluation gate configured in `configs/config.yaml`:
+| Model | Syllabus Topic | MAE ($^\circ\text{C}$) | RMSE ($^\circ\text{C}$) | $R^2$ |
+| :--- | :--- | :--- | :--- | :--- |
+| **LSTMForecaster** | Week 6 (RNNs) | `1.323` | `1.769` | `0.6115` |
+| **TransformerForecaster** | Week 7 (Attention & Transformers) | **`1.037`** | **`1.408`** | **`0.7538`** |
 
-| Metric Name | Minimum Threshold | Production Candidate v1.0.0 | Gate Status |
-| :--- | :--- | :--- | :--- |
-| **Overall Accuracy** | $\ge 0.88$ ($88.0\%$) | $\approx 0.99+$ | **PASSED** |
-| **Macro F1-Score** | $\ge 0.85$ ($85.0\%$) | $\approx 0.99+$ | **PASSED** |
-| **Arcing Fault Recall** | $\ge 0.90$ ($90.0\%$) | $\approx 1.00$ ($100.0\%$) | **PASSED** |
-
-### Safety-Critical Rationale for Arcing Fault Recall:
-Arcing faults in power substations cause catastrophic oil vapor explosions and violent tank ruptures within milliseconds. A false negative (failing to detect an active arc) can cause grid collapse and multi-million-dollar asset destruction. Therefore, the gate requires **$\ge 90.0\%$ recall** specifically on `ARCING_FAULT` regardless of general accuracy.
-
----
-
-## 3. Negative Testing & Gate Rejection Audit
-
-To verify that the evaluation gate actively prevents faulty models from deploying:
-- A degraded model (`v0.9.0-degraded`) trained with $N=1$ weak decision stump is evaluated against the gate.
-- The gate detects sub-threshold performance (e.g., accuracy $< 88\%$, macro F1 $< 85\%$) and exits with non-zero exit code (`sys.exit(1)`), blocking registration and preventing silent regression in production pipelines.
+- **LSTM-Autoencoder (Week 9):** Mean Reconstruction MSE = `0.1437`, 95th-Percentile Anomaly Threshold = `0.2073` (`130 / 2,584` test windows flagged).

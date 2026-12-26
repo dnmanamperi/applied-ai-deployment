@@ -1,0 +1,22 @@
+{
+  "model_version": "2.0.0",
+  "dataset": "ETTh1",
+  "models": {
+    "lstm": {
+      "mae_c": 1.3233741806660042,
+      "rmse_c": 1.7688190103325347,
+      "r2": 0.6114591154122708
+    },
+    "transformer": {
+      "mae_c": 1.037365347567571,
+      "rmse_c": 1.40797326599136,
+      "r2": 0.7538166100514125
+    },
+    "autoencoder": {
+      "mean_recon_mse": 0.14372974634170532,
+      "p95_threshold": 0.20733977854251862,
+      "flagged_test_windows": 130,
+      "total_test_windows": 2584
+    }
+  }
+}

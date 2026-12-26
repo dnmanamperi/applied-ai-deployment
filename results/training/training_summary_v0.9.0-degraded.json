@@ -1,8 +1,0 @@
-{
-  "version": "0.9.0-degraded",
-  "fail_mode": true,
-  "train_samples": 2250,
-  "val_samples": 750,
-  "val_loss": 0.765556,
-  "checkpoint_path": "artifacts/checkpoints\\transformer_fault_v0.9.0-degraded.joblib"
-}
