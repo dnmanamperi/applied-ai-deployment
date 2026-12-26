@@ -5,7 +5,7 @@ Integrates with modular InferenceEngine and YAML configuration.
 
 import os
 from typing import Dict, List, Optional
-from fastapi import FastAPI, Header, HTTPException, Security, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Security, status
 from fastapi.responses import RedirectResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
@@ -15,6 +15,8 @@ from src.inference_engine import InferenceEngine
 
 config = load_config("configs/config.yaml")
 EXPECTED_API_KEY = os.environ.get("API_AUTH_TOKEN", config.get("inference_engine", {}).get("auth_token", "substation-secret-key-2026"))
+
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 app = FastAPI(
     title="Smart Grid Transformer Forecasting & Anomaly API",
@@ -57,8 +59,10 @@ def get_engine():
         _ENGINE = InferenceEngine("configs/config.yaml")
     return _ENGINE
 
-def verify_authentication(x_api_key: Optional[str] = Header(None, alias="X-API-Key"),
-                          authorization: Optional[str] = Header(None)):
+def verify_authentication(
+    x_api_key: Optional[str] = Security(api_key_header),
+    authorization: Optional[str] = Header(None)
+):
     token = None
     if x_api_key:
         token = x_api_key
