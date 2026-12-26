@@ -10,7 +10,8 @@ This directory contains exploratory data analysis artifacts, correlation metrics
 | :--- | :--- | :--- |
 | `correlation_matrix.json` | JSON | Machine-readable pairwise Pearson correlation coefficients across all numerical telemetry features. |
 | `correlation_heatmap.png` | Image (PNG) | High-resolution publication-quality correlation matrix heatmap highlighting feature interactions. |
-| `class_distribution.png` | Image (PNG) | Bar chart displaying target class frequency distribution across the 5 transformer operating states. |
+| `etth1_oil_temp_timeseries.png` | Image (PNG) | Chronological Train (70%) / Validation (15%) / Test (15%) split of ETTh1 Transformer Oil Temperature (`OT`). |
+| `class_distribution.png` | Image (PNG) | Bar chart displaying target class frequency distribution (legacy synthetic classification mode). |
 
 ---
 

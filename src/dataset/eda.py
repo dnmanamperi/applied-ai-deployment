@@ -78,5 +78,26 @@ class EDAService:
             plt.savefig(dist_path, dpi=self.dpi)
             plt.close()
 
+        # 4. Time-Series Split & Oil Temperature Trend (for ETTh1)
+        if "OT" in df.columns and "date" in df.columns:
+            ds_cfg = self.config.get("dataset", {})
+            n = len(df)
+            train_end = int(n * ds_cfg.get("train_ratio", 0.70))
+            val_end = int(n * (ds_cfg.get("train_ratio", 0.70) + ds_cfg.get("val_ratio", 0.15)))
+
+            plt.figure(figsize=(12, 4.5))
+            plt.plot(range(0, train_end), df["OT"].iloc[:train_end], label="Train (70%)", color="#2b5c8f", linewidth=0.8)
+            plt.plot(range(train_end, val_end), df["OT"].iloc[train_end:val_end], label="Validation (15%)", color="#d95f02", linewidth=0.8)
+            plt.plot(range(val_end, n), df["OT"].iloc[val_end:], label="Test (15%)", color="#66a61e", linewidth=0.8)
+            plt.title("ETTh1 Transformer Oil Temperature (OT) — Chronological Split", fontsize=12, fontweight="bold")
+            plt.xlabel("Hourly Time Step", fontsize=10)
+            plt.ylabel("Oil Temperature (°C)", fontsize=10)
+            plt.legend(loc="upper right")
+            plt.grid(True, linestyle="--", alpha=0.4)
+            plt.tight_layout()
+            ts_path = os.path.join(self.eda_dir, "etth1_oil_temp_timeseries.png")
+            plt.savefig(ts_path, dpi=self.dpi)
+            plt.close()
+
         print(f"[EDA] Correlation matrix & heatmap saved -> {self.eda_dir}")
         return corr_dict
