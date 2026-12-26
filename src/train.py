@@ -14,10 +14,13 @@ from src.trainer import ModelTrainer
 def main():
     parser = argparse.ArgumentParser(description="Train deep learning model using YAML config")
     parser.add_argument("--config", type=str, default="configs/config.yaml", help="Path to config file")
+    parser.add_argument("--version", type=str, default=None, help="Version tag for checkpoint and history")
     parser.add_argument("--model-type", type=str, default=None, help="Override model type: lstm, transformer, or autoencoder")
     args = parser.parse_args()
 
     config = load_config(args.config)
+    if args.version:
+        config["project"]["version"] = args.version
     if args.model_type:
         config["trainer"]["model_type"] = args.model_type
 
