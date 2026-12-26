@@ -50,20 +50,49 @@ flowchart TD
 
 ## 📋 Rubric Mapping & Verification Checklist
 
-| Assessment Criteria | Marks | Implementation & Evidence File |
-|---|---|---|
-| **Automated cloud ML pipeline** | 10 | [`src/train.py`](src/train.py), [`src/evaluate.py`](src/evaluate.py), [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
-| **Evaluation gate & failure test** | 10 | [`src/evaluate.py`](src/evaluate.py) (blocks degraded candidates with exit code 1) |
-| **Model registry, versioning & approval** | 10 | [`src/registry.py`](src/registry.py), [`artifacts/registry/registry_manifest.json`](artifacts/registry/registry_manifest.json) |
-| **Separate CI/CD deployment workflow** | 10 | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) (dispatches only for `APPROVED` packages) |
-| **Authenticated inference & verification** | 7 | [`src/serve.py`](src/serve.py) (verifies `X-API-Key` & rejects 401s) |
-| **Rollback strategy & verification** | 3 | [`src/registry.py`](src/registry.py) (`rollback` command & verification smoke test) |
-| **Foundation model integration** | 10 | [`src/foundation_model/client.py`](src/foundation_model/client.py) (IEEE C57 switching dispatch) |
-| **Output validation** | 8 | [`src/foundation_model/schema.py`](src/foundation_model/schema.py) (Strict Pydantic schema validation) |
-| **Sensitive data protection & PII** | 8 | [`src/foundation_model/pii_sanitizer.py`](src/foundation_model/pii_sanitizer.py) (redacts names, phones, credentials) |
-| **Output safety & guardrails** | 8 | [`src/foundation_model/guardrails.py`](src/foundation_model/guardrails.py) (IEEE interlocking & PPE rules) |
-| **Safe dependency failure handling** | 6 | [`src/foundation_model/fallback.py`](src/foundation_model/fallback.py) (Circuit breaker to deterministic template) |
-| **Documentation & reproducibility** | 10 | [`PROPOSAL.md`](PROPOSAL.md), [`TECHNICAL_NOTE.md`](TECHNICAL_NOTE.md), [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md) |
+### 1. MLOps Core & CI/CD Pipelines
+- **Automated Cloud ML Pipeline**
+  - **Evidence**: [`src/train.py`](src/train.py), [`src/evaluate.py`](src/evaluate.py), [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+  - **Implementation**: Automated ingestion of ETTh1 data, deep learning model training (Transformer & LSTM), autoencoder anomaly detection, and artifact generation.
+- **Evaluation Gate & Quality Threshold Verification**
+  - **Evidence**: [`src/evaluate.py`](src/evaluate.py)
+  - **Implementation**: Enforces quality gates ($MAE \le 2.0^\circ\text{C}$, $R^2 \ge 0.60$); blocks degraded candidate models by terminating with exit code 1.
+- **Separate CI/CD Deployment Workflow**
+  - **Evidence**: [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)
+  - **Implementation**: Isolated CD pipeline triggering strictly when a candidate model package is marked `APPROVED`.
+
+### 2. Model Governance & Production Inference
+- **Model Registry, Versioning & Release Governance**
+  - **Evidence**: [`src/registry.py`](src/registry.py), [`artifacts/registry/registry_manifest.json`](artifacts/registry/registry_manifest.json)
+  - **Implementation**: Immutable state machine governing lifecycle stages (`PENDING_MANUAL_APPROVAL` $\rightarrow$ `APPROVED` $\rightarrow$ `ACTIVE_PRODUCTION`).
+- **Rollback Strategy & Health Verification**
+  - **Evidence**: [`src/registry.py`](src/registry.py)
+  - **Implementation**: Automated rollback mechanism to instantly re-promote previous stable production models with post-rollback smoke tests.
+- **Secure Authenticated Inference Service**
+  - **Evidence**: [`src/serve.py`](src/serve.py)
+  - **Implementation**: High-performance FastAPI endpoint with mandatory `X-API-Key` authentication rejecting unauthorized access (HTTP 401).
+
+### 3. Foundation Model & LLM System Reliability
+- **Domain-Specific Foundation Model Integration**
+  - **Evidence**: [`src/foundation_model/client.py`](src/foundation_model/client.py)
+  - **Implementation**: Generates structured, emergency electrical switching procedure dispatches compliant with IEEE C57.
+- **Strict Output Schema Validation**
+  - **Evidence**: [`src/foundation_model/schema.py`](src/foundation_model/schema.py)
+  - **Implementation**: Strongly-typed Pydantic schemas validating nested switching steps, safety requirements, and equipment identifiers.
+- **Data Privacy, PII Sanitization & Security**
+  - **Evidence**: [`src/foundation_model/pii_sanitizer.py`](src/foundation_model/pii_sanitizer.py)
+  - **Implementation**: Pre-prompt data scrubber sanitizing engineer identities, contact numbers, and internal IP/credential details before dispatch.
+- **Operational Safety Guardrails**
+  - **Evidence**: [`src/foundation_model/guardrails.py`](src/foundation_model/guardrails.py)
+  - **Implementation**: Automated validation enforcing IEEE electrical safety constraints, PPE requirements, and bus interlocking sequence logic.
+- **Resilient Fallback & Safe Failure Handling**
+  - **Evidence**: [`src/foundation_model/fallback.py`](src/foundation_model/fallback.py)
+  - **Implementation**: Fault-tolerant circuit breaker pattern that instantly falls back to deterministic IEEE-compliant offline procedures on network outage or guardrail violations.
+
+### 4. Technical Rigor & Reproducibility
+- **Comprehensive Documentation & Reproduction Assets**
+  - **Evidence**: [`PROPOSAL.md`](PROPOSAL.md), [`TECHNICAL_NOTE.md`](TECHNICAL_NOTE.md), [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
+  - **Implementation**: Complete end-to-end documentation covering architecture, methodology, trade-offs, and live demonstration scripts.
 
 ---
 
