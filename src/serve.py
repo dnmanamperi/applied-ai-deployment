@@ -6,6 +6,7 @@ Integrates with modular InferenceEngine and YAML configuration.
 import os
 from typing import Dict, List, Optional
 from fastapi import FastAPI, Header, HTTPException, Security, status
+from fastapi.responses import RedirectResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
@@ -70,6 +71,11 @@ def verify_authentication(x_api_key: Optional[str] = Header(None, alias="X-API-K
             detail="Unauthorized: Invalid or missing API authentication credentials."
         )
     return token
+
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse(url="/docs")
+
 
 @app.get("/health")
 def health_check():
