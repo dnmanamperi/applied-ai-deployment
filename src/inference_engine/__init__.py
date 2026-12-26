@@ -1,78 +1,89 @@
-"""High-performance Inference Engine for Real-Time Telemetry Diagnosis with Feature Engineering."""
+"""High-performance Inference Engine for Real-Time ETTh1 Forecasting & Anomaly Detection."""
 
 import json
 import os
-from typing import Dict, List, Tuple
+from typing import Dict, List
 import joblib
+import numpy as np
 import pandas as pd
+import torch
 
 from src.configs import load_config
-from src.feature_engineering import FeatureEngineer
-from src.preprocessing import TelemetryPreprocessor
-from src.checkpoints import CheckpointManager
+from src.dataset.time_series import TimeSeriesDataset
+from src.models import build_model
+
 
 class InferenceEngine:
     def __init__(self, config_path: str = "configs/config.yaml"):
         self.config = load_config(config_path)
-        self.feature_engineer = FeatureEngineer(self.config)
-        self.preprocessor = TelemetryPreprocessor(self.config)
-        self.checkpoint_mgr = CheckpointManager(self.config)
+        self.version = self.config.get("project", {}).get("version", "2.0.0")
+        self.ckpt_dir = self.config.get("checkpoints", {}).get("directory", "artifacts/checkpoints")
+        self.scaler_path = self.config.get("preprocessing", {}).get("save_path", "artifacts/checkpoints/ts_scaler.joblib")
         self.results_dir = self.config.get("results", {}).get("inference_dir", "results/inference")
         os.makedirs(self.results_dir, exist_ok=True)
 
-        self._active_version = None
-        self._model = None
-        self._load_active_model()
+        self.ts_helper = TimeSeriesDataset(self.config)
+        scaler_bundle = joblib.load(self.scaler_path)
+        self.scaler = scaler_bundle["scaler"]
+        self.feature_cols = scaler_bundle["feature_cols"]
+        self.target_idx = scaler_bundle["target_idx"]
 
-    def _load_active_model(self):
-        reg_file = "artifacts/registry/registry_manifest.json"
-        v = None
-        if os.path.exists(reg_file):
-            try:
-                with open(reg_file, "r", encoding="utf-8") as f:
-                    manifest = json.load(f)
-                    v = manifest.get("active_production_version")
-            except Exception:
-                pass
+        self.forecaster_type = self.config.get("trainer", {}).get("model_type", "transformer").lower()
+        if self.forecaster_type == "autoencoder":
+            self.forecaster_type = "transformer"
 
-        if not v:
-            v = self.config.get("inference_engine", {}).get("active_version", "1.0.0")
+        self.forecaster = self._load_pt_model(self.forecaster_type)
+        self.autoencoder = self._load_pt_model("autoencoder")
 
-        self._active_version = v
-        ckpt = self.checkpoint_mgr.load_checkpoint(v)
-        self._model = ckpt["model"]
+    def _load_pt_model(self, model_type: str):
+        path = os.path.join(self.ckpt_dir, f"{model_type}_v{self.version}.pt")
+        if not os.path.exists(path):
+            return None
+        ckpt = torch.load(path, map_location="cpu", weights_only=False)
+        model = build_model(model_type, ckpt["input_dim"], ckpt["pred_len"], ckpt["trainer_cfg"])
+        model.load_state_dict(ckpt["model_state_dict"])
+        model.eval()
+        return model
 
-    def predict(self, telemetry_dict: dict) -> Tuple[str, float, Dict[str, float], str]:
-        features = self.config.get("dataset", {}).get("features", [])
-        input_raw_df = pd.DataFrame([{f: telemetry_dict[f] for f in features}])
+    def predict_window(self, window_records: List[dict]) -> Dict[str, object]:
+        df = pd.DataFrame(window_records)
+        df = self.ts_helper.add_time_features(df)
+        X_scaled = self.scaler.transform(df[self.feature_cols].values).astype(np.float32)
+        X_tensor = torch.tensor(X_scaled).unsqueeze(0)  # (1, seq_len, 13)
 
-        # Apply feature engineering
-        input_feat_df = self.feature_engineer.transform(input_raw_df, is_training=False)
+        ot_mean = self.scaler.mean_[self.target_idx]
+        ot_scale = self.scaler.scale_[self.target_idx]
 
-        # Scale features
-        input_scaled = self.preprocessor.transform(input_feat_df)
+        with torch.no_grad():
+            pred_scaled = self.forecaster(X_tensor).squeeze(0).numpy()
+            forecast_ot_c = [round(float(v * ot_scale + ot_mean), 3) for v in pred_scaled]
 
-        preds = self._model.predict(input_scaled)
-        probs = self._model.predict_proba(input_scaled)[0]
-        classes = list(self._model.classes_)
+            anomaly_mse = 0.0
+            if self.autoencoder is not None:
+                recon = self.autoencoder(X_tensor).squeeze(0).numpy()
+                anomaly_mse = float(np.mean((X_scaled - recon) ** 2))
 
-        prob_dict = {cls_name: round(float(probs[i]), 4) for i, cls_name in enumerate(classes)}
-        predicted_label = str(preds[0])
-        confidence = prob_dict[predicted_label]
+        is_anomaly = anomaly_mse > 0.2073
+        max_forecast_ot = max(forecast_ot_c)
+        if is_anomaly and max_forecast_ot > 35.0:
+            status = "CRITICAL_OVERHEATING_ANOMALY"
+        elif is_anomaly:
+            status = "ANOMALOUS_LOAD_DRIFT"
+        elif max_forecast_ot > 35.0:
+            status = "THERMAL_WARNING"
+        else:
+            status = "NORMAL"
 
-        log_entry = {
-            "predicted_fault": predicted_label,
-            "confidence": confidence,
-            "model_version": self._active_version,
-            "probabilities": prob_dict,
-            "inputs": telemetry_dict
+        record = {
+            "model_version": self.version,
+            "forecaster": self.forecaster_type,
+            "forecast_ot_c": forecast_ot_c,
+            "max_forecast_ot_c": max_forecast_ot,
+            "autoencoder_mse": round(anomaly_mse, 4),
+            "is_anomaly": is_anomaly,
+            "status": status,
         }
-        log_file = os.path.join(self.results_dir, "recent_predictions.jsonl")
-        with open(log_file, "a", encoding="utf-8") as f:
-            f.write(json.dumps(log_entry) + "\n")
-
-        return predicted_label, confidence, prob_dict, self._active_version
-
-    def reload(self):
-        self._load_active_model()
-        return self._active_version
+        log_path = os.path.join(self.results_dir, "recent_predictions.jsonl")
+        with open(log_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record) + "\n")
+        return record

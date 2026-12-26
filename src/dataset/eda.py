@@ -15,8 +15,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from src.dataset import TelemetryDataset
-
 class EDAService:
     def __init__(self, config: dict):
         self.config = config
