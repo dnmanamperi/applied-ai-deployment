@@ -1,7 +1,11 @@
 # Grid Substation Transformer Temperature Forecasting with Autoencoder Anomaly Detection & AI Dispatch
 
-[![Continuous Assessment](https://img.shields.io/badge/Course-MSc%20in%20Data%20Science%20%26%20AI-blue)](https://uom.lk)
-[![Module](https://img.shields.io/badge/Assessment-Applied%20AI%20Deployment-green)]()
+[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![uv](https://img.shields.io/badge/Package%20Manager-uv-DE5FE9?logo=astral&logoColor=white)](https://github.com/astral-sh/uv)
+[![PyTorch](https://img.shields.io/badge/Deep%20Learning-PyTorch%202.0+-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![FastAPI](https://img.shields.io/badge/API%20Framework-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Pydantic](https://img.shields.io/badge/Validation-Pydantic%20v2-E92063?logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
+[![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](https://github.com/features/actions)
 [![License](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
 
 An end-to-end production AI deployment architecture combining PyTorch Deep Learning models (Multi-Head Self-Attention Transformer, LSTM Forecaster, and LSTM Autoencoder) trained on the real-world **ETTh1** benchmark (17,420 hourly records) with an automated evaluation gate, model registry governance, authenticated FastAPI serving, and a guardrailed foundation model for electrical switching orders and failure-resilient incident dispatch.
