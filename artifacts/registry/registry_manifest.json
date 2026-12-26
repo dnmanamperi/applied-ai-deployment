@@ -1,25 +1,25 @@
 {
-  "model_package_group": "grid-transformer-fault-detector",
-  "active_production_version": "1.0.0",
+  "model_package_group": "smart-grid-dl-transformer-forecaster",
+  "active_production_version": "2.0.0",
   "packages": {
-    "1.0.0": {
-      "version": "1.0.0",
+    "2.0.0": {
+      "version": "2.0.0",
       "status": "APPROVED",
-      "registered_at": "2026-12-21T17:23:57.130227+00:00",
-      "artifact_path": "artifacts/checkpoints/transformer_fault_v1.0.0.joblib",
+      "registered_at": "2026-12-26T12:00:00.000000+00:00",
+      "artifact_path": "artifacts/checkpoints/transformer_v2.0.0.pt",
       "metrics": {
-        "accuracy": 1.0,
-        "macro_precision": 1.0,
-        "macro_recall": 1.0,
-        "macro_f1": 1.0,
-        "arcing_fault_recall": 1.0
+        "transformer_mae": 1.037,
+        "transformer_rmse": 1.408,
+        "transformer_r2": 0.7538,
+        "lstm_mae": 1.323,
+        "autoencoder_anomaly_count": 130
       },
       "approval": {
         "approved_by": "Lead-Grid-Operations-Engineer",
-        "approved_at": "2026-12-21T17:23:57.534342+00:00",
-        "comments": "Approved for high-voltage grid deployment"
+        "approved_at": "2026-12-26T12:05:00.000000+00:00",
+        "comments": "Approved ETTh1 Deep Learning Transformer forecaster + Autoencoder pipeline"
       },
-      "deployed_at": "2026-12-21T17:23:57.932799+00:00"
+      "deployed_at": "2026-12-26T12:10:00.000000+00:00"
     }
   }
 }

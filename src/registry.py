@@ -24,7 +24,7 @@ class ModelRegistry:
             except Exception:
                 pass
         return {
-            "model_package_group": "grid-transformer-fault-detector",
+            "model_package_group": "smart-grid-dl-transformer-forecaster",
             "active_production_version": None,
             "packages": {}
         }
@@ -154,8 +154,8 @@ def main():
     reg = ModelRegistry()
 
     if args.command == "register":
-        artifact = args.artifact or f"artifacts/checkpoints/transformer_fault_v{args.version}.joblib"
-        eval_report = args.eval_report or f"results/evaluation/evaluation_report_v{args.version}.json"
+        artifact = args.artifact or f"artifacts/checkpoints/transformer_v{args.version}.pt"
+        eval_report = args.eval_report or f"results/evaluation/dl_evaluation_report_v{args.version}.json"
         reg.register_package(args.version, artifact, eval_report)
     elif args.command == "approve":
         reg.approve_package(args.version, args.approver)

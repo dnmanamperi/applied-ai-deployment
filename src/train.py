@@ -1,4 +1,4 @@
-"""Train entry point consuming YAML configs."""
+"""Train entry point for PyTorch Deep Learning models on ETTh1."""
 
 import argparse
 import os
@@ -10,19 +10,20 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from src.configs import load_config
 from src.trainer import ModelTrainer
 
+
 def main():
-    parser = argparse.ArgumentParser(description="Train model using YAML config")
+    parser = argparse.ArgumentParser(description="Train deep learning model using YAML config")
     parser.add_argument("--config", type=str, default="configs/config.yaml", help="Path to config file")
-    parser.add_argument("--fail-mode", action="store_true", help="Override config to run in fail-mode for testing gate")
+    parser.add_argument("--model-type", type=str, default=None, help="Override model type: lstm, transformer, or autoencoder")
     args = parser.parse_args()
 
     config = load_config(args.config)
-    if args.fail_mode:
-        config["trainer"]["fail_mode"] = True
-        config["project"]["version"] = "0.9.0-degraded"
+    if args.model_type:
+        config["trainer"]["model_type"] = args.model_type
 
     trainer = ModelTrainer(config)
     ckpt_path, val_loss = trainer.train()
+
 
 if __name__ == "__main__":
     main()

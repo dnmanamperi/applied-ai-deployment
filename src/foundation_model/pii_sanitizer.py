@@ -13,7 +13,7 @@ from typing import Dict, Tuple
 
 # Regex patterns for infrastructure PII & sensitive credentials
 PATTERNS = {
-    "PHONE": r"(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}",
+    "PHONE": r"(\+?\d{1,3}[-.\s]?)?\(?\d{2,4}\)?[-.\s]?\d{2,4}[-.\s]?\d{4}",
     "EMAIL": r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+",
     "CREDENTIAL": r"(?i)(password|secret|token|passcode|auth_key)\s*[:=]\s*['\"]?([A-Za-z0-9@#$%^&*!_-]+)['\"]?",
     "GRID_OPERATOR_NAME": r"(?i)(technician|operator|engineer|supervisor|reported by)\s*[:=]?\s*([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)",

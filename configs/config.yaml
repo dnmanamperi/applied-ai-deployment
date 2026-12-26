@@ -1,4 +1,4 @@
-# Model & Training Configuration for Substation Fault Classification
+# Model & Training Configuration for ETTh1 Transformer Oil Temperature Forecasting & Anomaly Detection
 
 project:
   name: "grid-fault-applied-ai-deployment"
@@ -6,7 +6,7 @@ project:
   version: "2.0.0"
 
 dataset:
-  source: "etth1" # "etth1" (real public substation transformer data) or "synthetic_telemetry"
+  source: "etth1"
   raw_path: "data/ETTh1.csv"
   date_col: "date"
   features:
@@ -16,40 +16,20 @@ dataset:
     - MULL
     - LUFL
     - LULL
-  target: "OT" # Oil Temperature
+  target: "OT"
   seq_len: 24   # Past 24 hours window
   pred_len: 6   # Forecast next 6 hours
   train_ratio: 0.70
   val_ratio: 0.15
   test_ratio: 0.15
-  # Legacy synthetic dataset settings (kept for backward compatibility)
-  samples: 3000
-  test_size: 0.25
-  stratify: true
-  classes:
-    - NORMAL
-    - PARTIAL_DISCHARGE
-    - THERMAL_OVERHEATING
-    - ARCING_FAULT
-    - CORE_SATURATION
-
-feature_engineering:
-  enabled: true
-  engineered_features:
-    - temp_differential_c
-    - neutral_ratio
-    - total_combustible_gas_ppm
-    - rogers_ch4_h2_ratio
-    - rogers_c2h2_ch4_ratio
-    - power_loss_estimate
 
 preprocessing:
   scaler: "StandardScaler"
-  save_path: "artifacts/checkpoints/scaler.joblib"
+  save_path: "artifacts/checkpoints/ts_scaler.joblib"
 
 trainer:
-  model_family: "deep_learning" # "deep_learning" or "classical"
-  model_type: "transformer"     # "lstm", "transformer", "autoencoder", or "RandomForestClassifier"
+  model_family: "deep_learning"
+  model_type: "transformer" # "lstm", "transformer", or "autoencoder"
   epochs: 30
   batch_size: 64
   learning_rate: 0.001
@@ -58,18 +38,9 @@ trainer:
   num_layers: 2
   n_heads: 4
   dropout: 0.2
-  # Legacy classical ML params
-  n_estimators: 120
-  max_depth: 14
-  min_samples_split: 3
-  class_weight: "balanced"
-  fail_mode: false # set true to simulate degraded model for evaluation gate failure test
-  fail_n_estimators: 1
-  fail_max_depth: 1
 
 loss:
-  metric: "log_loss"
-  reduction: "mean"
+  metric: "mse"
 
 early_stopper:
   enabled: true
@@ -79,27 +50,23 @@ early_stopper:
 
 checkpoints:
   directory: "artifacts/checkpoints"
-  checkpoint_prefix: "transformer_fault_v"
   save_best_only: true
 
 tester:
   gate_thresholds:
-    min_accuracy: 0.88
-    min_macro_f1: 0.85
-    min_arcing_recall: 0.90
-  output_report: "results/evaluation/evaluation_report.json"
+    max_mae: 2.0
+    min_r2: 0.60
+  output_report: "results/evaluation/dl_evaluation_report_v2.0.0.json"
 
 inference_engine:
   port: 8000
   host: "127.0.0.1"
   auth_token: "substation-secret-key-2026"
-  active_version: "1.0.0"
+  active_version: "2.0.0"
 
 results:
   base_dir: "results"
   eda_dir: "results/eda"
-  feature_engineering_dir: "results/feature_engineering"
-  preprocessing_dir: "results/preprocessing"
   training_dir: "results/training"
   evaluation_dir: "results/evaluation"
   inference_dir: "results/inference"

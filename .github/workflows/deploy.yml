@@ -6,7 +6,7 @@ on:
       model_version:
         description: "Approved Model Version to deploy (must have APPROVED status in Registry)"
         required: true
-        default: "1.0.0"
+        default: "2.0.0"
       environment:
         description: "Target deployment environment"
         required: true
@@ -39,7 +39,7 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          pip install -r requirements.txt
+          pip install -r requirements.txt httpx
 
       - name: Verify Model Registry Approval State
         run: |
@@ -76,7 +76,7 @@ jobs:
           echo "Starting API server in background..."
           uvicorn src.serve:app --host 127.0.0.1 --port 8000 &
           SERVER_PID=$!
-          sleep 3
+          sleep 4
 
           echo "1. Testing Health Endpoint..."
           curl -f http://127.0.0.1:8000/health || exit 1
@@ -90,24 +90,20 @@ jobs:
           fi
           echo "Success: Unauthenticated request rejected with 401."
 
-          echo "3. Testing Authenticated Inference..."
-          curl -s -X POST http://127.0.0.1:8000/predict \
-            -H "Content-Type: application/json" \
-            -H "X-API-Key: $API_AUTH_TOKEN" \
-            -d '{
-              "substation_id": "SUB-401",
-              "transformer_id": "TR-01",
-              "voltage_kv": 125.0,
-              "current_load_amps": 650.0,
-              "thd_voltage_pct": 5.2,
-              "neutral_current_amps": 22.0,
-              "winding_temp_c": 91.0,
-              "oil_temp_c": 76.0,
-              "h2_ppm": 320.0,
-              "ch4_ppm": 110.0,
-              "c2h2_ppm": 55.0,
-              "vibration_mms": 4.8
-            }' | grep "ARCING_FAULT" || (kill $SERVER_PID && exit 1)
+          echo "3. Testing Authenticated Window Inference Smoke Test..."
+          python -c "
+          import requests
+          url = 'http://127.0.0.1:8000/predict'
+          headers = {'X-API-Key': '${{ env.API_AUTH_TOKEN }}'}
+          window = [{'date': f'2018-06-26 {i:02d}:00:00', 'HUFL': 5.0, 'HULL': 2.0, 'MUFL': 4.0, 'MULL': 1.5, 'LUFL': 2.0, 'LULL': 0.8, 'OT': 35.0} for i in range(24)]
+          payload = {'substation_id': 'SUB-401', 'transformer_id': 'TR-01', 'window': window}
+          r = requests.post(url, json=payload, headers=headers)
+          assert r.status_code == 200, f'Smoke failed with status {r.status_code}: {r.text}'
+          data = r.json()
+          assert 'forecast_ot_c' in data
+          assert len(data['forecast_ot_c']) == 6
+          print('Authenticated smoke test successful:', data['status'])
+          " || (kill $SERVER_PID && exit 1)
 
           echo "Smoke tests passed. Terminating test server."
           kill $SERVER_PID

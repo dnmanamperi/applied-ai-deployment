@@ -4,7 +4,7 @@ Integrates with modular InferenceEngine and YAML configuration.
 """
 
 import os
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 from fastapi import FastAPI, Header, HTTPException, Security, status
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
@@ -16,32 +16,35 @@ config = load_config("configs/config.yaml")
 EXPECTED_API_KEY = os.environ.get("API_AUTH_TOKEN", config.get("inference_engine", {}).get("auth_token", "substation-secret-key-2026"))
 
 app = FastAPI(
-    title="Grid Transformer Fault Diagnostic API",
-    version=config.get("project", {}).get("version", "1.0.0"),
-    description="High-voltage substation transformer telemetry diagnosis with authenticated inference."
+    title="Smart Grid Transformer Forecasting & Anomaly API",
+    version=config.get("project", {}).get("version", "2.0.0"),
+    description="ETTh1 Transformer Oil Temperature forecasting & Autoencoder anomaly detection."
 )
 
-class TelemetryPayload(BaseModel):
+class TimeStepRecord(BaseModel):
+    date: str = Field(..., example="2018-06-26 19:00:00")
+    HUFL: float
+    HULL: float
+    MUFL: float
+    MULL: float
+    LUFL: float
+    LULL: float
+    OT: float
+
+class WindowPayload(BaseModel):
     substation_id: str = Field(..., example="SUB-HV-401")
     transformer_id: str = Field(..., example="TR-TX-02")
-    voltage_kv: float = Field(..., ge=0.0, le=500.0, example=126.5)
-    current_load_amps: float = Field(..., ge=0.0, le=5000.0, example=520.0)
-    thd_voltage_pct: float = Field(..., ge=0.0, le=100.0, example=5.8)
-    neutral_current_amps: float = Field(..., ge=0.0, le=1000.0, example=24.5)
-    winding_temp_c: float = Field(..., ge=-50.0, le=250.0, example=89.0)
-    oil_temp_c: float = Field(..., ge=-50.0, le=200.0, example=76.0)
-    h2_ppm: float = Field(..., ge=0.0, le=50000.0, example=340.0)
-    ch4_ppm: float = Field(..., ge=0.0, le=50000.0, example=120.0)
-    c2h2_ppm: float = Field(..., ge=0.0, le=50000.0, example=45.0)
-    vibration_mms: float = Field(..., ge=0.0, le=100.0, example=4.8)
+    window: List[TimeStepRecord]
 
 class PredictionResponse(BaseModel):
     substation_id: str
     transformer_id: str
-    predicted_fault: str
-    confidence: float
-    probabilities: Dict[str, float]
     model_version: str
+    forecaster: str
+    forecast_ot_c: List[float]
+    max_forecast_ot_c: float
+    autoencoder_mse: float
+    is_anomaly: bool
     status: str
 
 # Lazy initialized engine
@@ -74,8 +77,9 @@ def health_check():
         engine = get_engine()
         return {
             "status": "HEALTHY",
-            "active_model_version": engine._active_version,
-            "service": "grid-transformer-fault-diagnostic"
+            "active_model_version": engine.version,
+            "forecaster": engine.forecaster_type,
+            "service": "smart-grid-dl-forecasting"
         }
     except Exception as e:
         return {
@@ -84,26 +88,19 @@ def health_check():
         }
 
 @app.post("/predict", response_model=PredictionResponse)
-def predict_fault(payload: TelemetryPayload, token: str = Security(verify_authentication)):
+def predict_window(payload: WindowPayload, token: str = Security(verify_authentication)):
     engine = get_engine()
-    telemetry_data = payload.model_dump()
-    sub_id = telemetry_data.pop("substation_id")
-    tx_id = telemetry_data.pop("transformer_id")
-
-    predicted_fault, confidence, prob_dict, active_version = engine.predict(telemetry_data)
+    window_records = [r.model_dump() for r in payload.window]
+    res = engine.predict_window(window_records)
 
     return PredictionResponse(
-        substation_id=sub_id,
-        transformer_id=tx_id,
-        predicted_fault=predicted_fault,
-        confidence=confidence,
-        probabilities=prob_dict,
-        model_version=active_version,
-        status="SUCCESS"
+        substation_id=payload.substation_id,
+        transformer_id=payload.transformer_id,
+        model_version=res["model_version"],
+        forecaster=res["forecaster"],
+        forecast_ot_c=res["forecast_ot_c"],
+        max_forecast_ot_c=res["max_forecast_ot_c"],
+        autoencoder_mse=res["autoencoder_mse"],
+        is_anomaly=res["is_anomaly"],
+        status=res["status"],
     )
-
-@app.post("/admin/reload")
-def reload_model(token: str = Security(verify_authentication)):
-    engine = get_engine()
-    v = engine.reload()
-    return {"message": "Model reloaded successfully", "active_version": v}

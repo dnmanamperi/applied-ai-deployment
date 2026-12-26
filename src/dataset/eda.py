@@ -1,11 +1,4 @@
-"""Exploratory Data Analysis and Correlation Analytics Module.
-
-Generates:
-1. Feature correlation matrix (Pearson)
-2. Target vs feature boxplots / distributions
-3. High-resolution publication plots in results/eda/
-4. correlation_matrix.json containing exact numeric pairwise correlations
-"""
+"""Exploratory Data Analysis and Correlation Analytics Module for ETTh1."""
 
 import json
 import os
@@ -14,6 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
 
 class EDAService:
     def __init__(self, config: dict):
@@ -24,8 +18,8 @@ class EDAService:
 
     def analyze(self, df: pd.DataFrame = None) -> dict:
         if df is None:
-            dataset_handler = TelemetryDataset(self.config)
-            df = pd.read_csv(dataset_handler.raw_path)
+            raw_path = self.config.get("dataset", {}).get("raw_path", "data/ETTh1.csv")
+            df = pd.read_csv(raw_path)
 
         numeric_cols = [c for c in df.select_dtypes(include=[np.number]).columns]
         corr_matrix = df[numeric_cols].corr()
@@ -37,14 +31,13 @@ class EDAService:
             json.dump(corr_dict, f, indent=2)
 
         # 2. Plot Correlation Heatmap
-        plt.figure(figsize=(10, 8))
+        plt.figure(figsize=(9, 7.5))
         im = plt.imshow(corr_matrix.values, cmap="coolwarm", vmin=-1, vmax=1)
         plt.colorbar(im, fraction=0.046, pad=0.04, label="Pearson Correlation")
         plt.xticks(range(len(numeric_cols)), numeric_cols, rotation=45, ha="right", fontsize=9)
         plt.yticks(range(len(numeric_cols)), numeric_cols, fontsize=9)
-        plt.title("Electrical Telemetry Feature Correlation Matrix", fontsize=12, fontweight="bold", pad=12)
+        plt.title("ETTh1 Electrical Load & Oil Temperature Correlation Matrix", fontsize=12, fontweight="bold", pad=12)
 
-        # Annotate text
         for i in range(len(numeric_cols)):
             for j in range(len(numeric_cols)):
                 val = corr_matrix.iloc[i, j]
@@ -55,28 +48,7 @@ class EDAService:
         plt.savefig(heatmap_path, dpi=self.dpi)
         plt.close()
 
-        # 3. Class Distribution Bar Chart
-        if "fault_label" in df.columns:
-            counts = df["fault_label"].value_counts()
-            plt.figure(figsize=(9, 5))
-            colors = ["#2b5c8f", "#d95f02", "#7570b3", "#e7298a", "#66a61e"]
-            bars = plt.bar(counts.index, counts.values, color=colors[:len(counts)], edgecolor="black", alpha=0.85)
-            plt.title("Transformer Fault Class Distribution (Synthetic IEEE C57 Telemetry)", fontsize=12, fontweight="bold")
-            plt.xlabel("Fault Category", fontsize=10)
-            plt.ylabel("Number of Samples", fontsize=10)
-            plt.xticks(rotation=15, ha="right")
-            plt.grid(axis="y", linestyle="--", alpha=0.5)
-
-            for bar in bars:
-                yval = bar.get_height()
-                plt.text(bar.get_x() + bar.get_width()/2.0, yval + 20, int(yval), ha="center", va="bottom", fontsize=9, fontweight="bold")
-
-            plt.tight_layout()
-            dist_path = os.path.join(self.eda_dir, "class_distribution.png")
-            plt.savefig(dist_path, dpi=self.dpi)
-            plt.close()
-
-        # 4. Time-Series Split & Oil Temperature Trend (for ETTh1)
+        # 3. Time-Series Split & Oil Temperature Trend
         if "OT" in df.columns and "date" in df.columns:
             ds_cfg = self.config.get("dataset", {})
             n = len(df)

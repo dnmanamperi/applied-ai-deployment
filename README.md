@@ -13,9 +13,10 @@ An end-to-end production AI deployment architecture combining a custom machine l
 ```mermaid
 flowchart TD
     subgraph Data & Training Pipeline
-        A[Synthetic Telemetry Generator\nIEEE C57 Standard] --> B[Model Training Pipeline\nStandardScaler + Random Forest]
-        B --> C[Candidate Model Artifact\nv1.0.0]
-        C --> D{Evaluation Gate\nF1 >= 0.85\nArcing Recall >= 0.90\nAccuracy >= 0.88}
+        A[ETTh1 Benchmark Dataset\nPublic Time Series] --> B[Sliding-Window Pipeline\nStandardScaler + Time Features]
+        B --> C[Candidate DL Forecaster\nTransformer & Autoencoder v2.0.0]
+        D{Evaluation Gate\nMAE <= 2.5 C\nRMSE <= 3.5 C\nR2 >= 0.50}
+        C --> D
         D -- Reject --> E[Block Registration & Terminate CI]
         D -- Pass --> F[Model Registry\nPENDING_MANUAL_APPROVAL]
     end
@@ -29,7 +30,7 @@ flowchart TD
     subgraph Serving & Authenticated Inference
         I --> J[Containerized FastAPI Service]
         K[Grid Telemetry Client] -->|X-API-Key / Bearer Token| J
-        J --> L[Real-Time Fault Prediction\ne.g., ARCING_FAULT]
+        J --> L[Real-Time 6h Oil Temp Forecast\n& Autoencoder Anomaly Flag]
     end
 
     subgraph Foundation Model Safety & Dispatch
@@ -77,39 +78,27 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-### 2. Generate Synthetic Telemetry Dataset
+### 2. Dataset Preparation & Training
+The pipeline ingests the real-world **ETTh1** benchmark (17,420 hourly observations). To train all deep learning models (LSTM, Transformer, LSTM Autoencoder):
 ```bash
-python src/dataset.py --samples 3000 --output data/transformer_telemetry.csv
+python src/train.py --version 2.0.0
 ```
 
-### 3. Run Training and Evaluation Gate
+### 3. Run Evaluation Gate
 ```bash
-# Train healthy candidate v1.0.0
-python src/train.py --version 1.0.0
-
-# Evaluate against quality thresholds (F1 >= 0.85, Arcing Recall >= 0.90)
-python src/evaluate.py --model artifacts/models/transformer_fault_v1.0.0.joblib --enforce-gate
+python src/evaluate.py --version 2.0.0 --enforce-gate
 ```
 
-### 4. Verify Quality Gate Failure Handling (Local Test)
-```bash
-# Train an intentionally crippled model
-python src/train.py --version 0.9.0-degraded --fail-mode
-
-# Gate halts pipeline and returns exit code 1
-python src/evaluate.py --model artifacts/models/transformer_fault_v0.9.0-degraded.joblib --enforce-gate
-```
-
-### 5. Model Registry & Release Lifecycle
+### 4. Model Registry & Release Lifecycle
 ```bash
 # Register candidate package
-python src/registry.py register --version 1.0.0 --artifact artifacts/models/transformer_fault_v1.0.0.joblib
+python src/registry.py register --version 2.0.0 --artifact artifacts/checkpoints/transformer_v2.0.0.pt --eval-report results/evaluation/dl_evaluation_report_v2.0.0.json
 
 # Lead Engineer approval transition
-python src/registry.py approve --version 1.0.0 --approver "Lead-Grid-Operations-Engineer"
+python src/registry.py approve --version 2.0.0 --approver "Lead-Grid-Operations-Engineer"
 
 # Promote to active production
-python src/registry.py promote --version 1.0.0
+python src/registry.py promote --version 2.0.0
 
 # Inspect registry state
 python src/registry.py status
@@ -132,16 +121,9 @@ curl -X POST http://127.0.0.1:8000/predict \
   -d '{
     "substation_id": "SUB-HV-401",
     "transformer_id": "TR-01",
-    "voltage_kv": 125.0,
-    "current_load_amps": 650.0,
-    "thd_voltage_pct": 5.2,
-    "neutral_current_amps": 22.0,
-    "winding_temp_c": 91.0,
-    "oil_temp_c": 76.0,
-    "h2_ppm": 320.0,
-    "ch4_ppm": 110.0,
-    "c2h2_ppm": 55.0,
-    "vibration_mms": 4.8
+    "window": [
+      {"date": "2018-06-26 00:00:00", "HUFL": 5.8, "HULL": 2.1, "MUFL": 4.5, "MULL": 1.8, "LUFL": 2.2, "LULL": 0.9, "OT": 35.0}
+    ]
   }'
 ```
 
@@ -153,6 +135,6 @@ python src/pipeline.py
 ---
 
 ## 🔒 Attribution & Ethics
-- All datasets in `data/` are 100% synthetically simulated following IEEE C57 electrical engineering principles.
-- No actual utility infrastructure or personally identifiable information (PII) is included.
+- Real-world benchmark time series `ETTh1.csv` is publicly sourced from the Tsinghua University ETDataset repository.
+- No confidential utility infrastructure or personally identifiable information (PII) is included; PII sanitizer intercepts any operator notes before foundation model invocation.
 - All code was authored specifically for the MSc in Data Science and AI Applied AI Deployment assessment.

@@ -10,7 +10,7 @@
 
 ## 1. Architectural & Implementation Decisions
 In modern high-voltage electrical grid operations, power transformer failures induce extensive blackouts and severe equipment damage. To address this, we developed a dual-tier AI architecture:
-1. **Tier 1 (Operational Edge/Cloud ML Classifier):** A high-throughput scikit-learn Random Forest ensemble pipeline (StandardScaler + multi-class classifier) that ingests 10-dimensional telemetry features (voltage, load current, THD, neutral current, winding/oil temperature, DGA gases $H_2, CH_4, C_2H_2$, vibration) and delivers deterministic fault classification (`NORMAL`, `PARTIAL_DISCHARGE`, `THERMAL_OVERHEATING`, `ARCING_FAULT`, `CORE_SATURATION`) with millisecond-level latency.
+1. **Tier 1 (Operational Deep Learning Forecaster & Anomaly Detector):** A PyTorch multi-model pipeline utilizing Positional Encoding, Multi-Head Self-Attention Transformers (Week 7), LSTM sequence models (Week 6), and LSTM Autoencoders (Week 9) trained on 17,420 hourly records of the real-world ETDataset (`ETTh1.csv`). It ingests 24-hour historical windows of 6 load features (`HUFL`, `HULL`, `MUFL`, `MULL`, `LUFL`, `LULL`), cyclical temporal features, and oil temperature (`OT`), delivering a 6-hour predictive temperature forecast alongside reconstruction anomaly error metrics.
 2. **Tier 2 (Managed Foundation Model Dispatch Engine):** A generative foundation model (Google Gemini / managed FM adapter) integrated downstream to synthesize IEEE C57 and NFPA 70E-compliant electrical switching procedures, PPE categories, and supervisor handover logs.
 3. **Decoupled CI/CD Service Architecture:** Training/evaluation, model registration, and deployment are decoupled into distinct GitHub Actions pipelines. The model is served via FastAPI with authenticated headers (`X-API-Key` or Bearer token) and strictly separated configuration environments (`.env.example`).
 
@@ -18,9 +18,9 @@ In modern high-voltage electrical grid operations, power transformer failures in
 
 ## 2. Model Registration & Release Criteria
 Every newly trained model candidate must pass an automated evaluation gate (`src/evaluate.py`) before entering the Model Registry:
-- **Minimum Macro F1-Score $\ge 0.85$:** Ensures balanced diagnostic precision across all fault categories.
-- **Critical Arcing Fault Recall $\ge 0.90$:** High-energy electrical arcing indicates immediate catastrophic dielectric breakdown. Releasing a model with arcing recall $< 90\%$ introduces unacceptable fire and explosion risks.
-- **Overall Accuracy $\ge 0.88$:** Suppresses false alarms for grid dispatchers.
+- **Maximum Transformer MAE $\le 2.50^\circ\text{C}$:** Ensures high thermal precision on oil temperature forecasts.
+- **Maximum Transformer RMSE $\le 3.50^\circ\text{C}$:** Penalizes large thermal forecast deviations.
+- **Minimum Coefficient of Determination $R^2 \ge 0.50$:** Guarantees strong predictive generalization over naive persistent baselines (achieving $R^2 = 0.7538$).
 
 **Registry & Approval Lifecycle:** Candidates meeting all gates are logged to `artifacts/registry/registry_manifest.json` with status `PENDING_MANUAL_APPROVAL`. Only designated grid operations engineers can transition the package to `APPROVED`. Unapproved or degraded candidates cannot be deployed. A local test (`test_evaluation_gate_rejects_degraded_model`) demonstrates pipeline termination when a crippled candidate is evaluated.
 
