@@ -108,7 +108,7 @@ The repository is fully managed using [`uv`](https://github.com/astral-sh/uv). I
 # macOS/Linux: curl -LsSf https://astral.sh/uv/install.sh | sh
 # Windows: powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
 
-git clone https://github.com/User/grid-fault-applied-ai-deployment.git
+git clone https://github.com/dnmanamperi/applied-ai-deployment
 cd grid-fault-applied-ai-deployment
 uv sync
 ```
