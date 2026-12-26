@@ -28,7 +28,7 @@ class ModelTester:
 
         self.checkpoint_mgr = CheckpointManager(config)
 
-    def test(self, version: str = None) -> dict:
+    def test(self, version: str = None, enforce_gate: bool = False) -> dict:
         v = version or self.config.get("project", {}).get("version", "2.0.0")
         ts_data = TimeSeriesDataset(self.config).load_and_prepare()
         X_test, y_test = ts_data["X_test"], ts_data["y_test"]
@@ -107,6 +107,32 @@ class ModelTester:
             plt.close()
 
         out_path = os.path.join(self.results_dir, f"dl_evaluation_report_v{v}.json")
+        gate_passed = True
+        rejections = []
+
+        max_mae = self.thresholds.get("max_mae", 2.5)
+        min_r2 = self.thresholds.get("min_r2", 0.50)
+
+        if "transformer" in report["models"]:
+            t_mae = report["models"]["transformer"]["mae_c"]
+            t_r2 = report["models"]["transformer"]["r2"]
+            if t_mae > max_mae:
+                gate_passed = False
+                rejections.append(f"Transformer MAE {t_mae:.3f} exceeds max threshold {max_mae}")
+            if t_r2 < min_r2:
+                gate_passed = False
+                rejections.append(f"Transformer R2 {t_r2:.4f} is below min threshold {min_r2}")
+
+        report["gate_passed"] = gate_passed
+        report["rejection_reasons"] = rejections
+
         with open(out_path, "w", encoding="utf-8") as f:
             json.dump(report, f, indent=2)
+
+        if enforce_gate and not gate_passed:
+            print(f"[QUALITY GATE FAILED] Candidate version {v} rejected: {rejections}")
+            sys.exit(1)
+        elif enforce_gate:
+            print(f"[QUALITY GATE PASSED] Candidate version {v} passed all thresholds (MAE <= {max_mae}, R2 >= {min_r2}).")
+
         return report

@@ -3,7 +3,7 @@
 **Course:** MSc in Data Science and AI, University of Moratuwa  
 **Module:** Continuous Assessment in Applied AI Deployment  
 **Author:** Candidate Submission  
-**Repository:** `grid-fault-applied-ai-deployment`  
+**Repository:** `applied-ai-deployment`  
 **Date:** December 2026  
 
 ---

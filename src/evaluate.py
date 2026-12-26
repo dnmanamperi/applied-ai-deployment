@@ -15,11 +15,12 @@ def main():
     parser = argparse.ArgumentParser(description="Evaluate deep learning models using YAML config")
     parser.add_argument("--config", type=str, default="configs/config.yaml", help="Path to config file")
     parser.add_argument("--version", type=str, default=None, help="Model version to test (defaults to config)")
+    parser.add_argument("--enforce-gate", action="store_true", help="Exit with code 1 if evaluation gate fails")
     args = parser.parse_args()
 
     config = load_config(args.config)
     tester = ModelTester(config)
-    tester.test(version=args.version)
+    tester.test(version=args.version, enforce_gate=args.enforce_gate)
 
 
 if __name__ == "__main__":

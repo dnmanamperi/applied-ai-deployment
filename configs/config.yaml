@@ -1,7 +1,7 @@
 # Model & Training Configuration for ETTh1 Transformer Oil Temperature Forecasting & Anomaly Detection
 
 project:
-  name: "grid-fault-applied-ai-deployment"
+  name: "applied-ai-deployment"
   seed: 42
   version: "2.0.0"
 

@@ -2,3 +2,6 @@
 {"model_version": "2.0.0", "forecaster": "transformer", "forecast_ot_c": [35.132, 34.238, 34.642, 35.138, 35.119, 34.952], "max_forecast_ot_c": 35.138, "autoencoder_mse": 0.0812, "is_anomaly": false, "status": "THERMAL_WARNING"}
 {"model_version": "2.0.0", "forecaster": "transformer", "forecast_ot_c": [35.132, 34.238, 34.642, 35.138, 35.119, 34.952], "max_forecast_ot_c": 35.138, "autoencoder_mse": 0.0812, "is_anomaly": false, "status": "THERMAL_WARNING"}
 {"model_version": "2.0.0", "forecaster": "transformer", "forecast_ot_c": [35.132, 34.238, 34.642, 35.138, 35.119, 34.952], "max_forecast_ot_c": 35.138, "autoencoder_mse": 0.0812, "is_anomaly": false, "status": "THERMAL_WARNING"}
+{"model_version": "2.0.0", "forecaster": "transformer", "forecast_ot_c": [35.132, 34.238, 34.642, 35.138, 35.119, 34.952], "max_forecast_ot_c": 35.138, "autoencoder_mse": 0.0812, "is_anomaly": false, "status": "THERMAL_WARNING"}
+{"model_version": "2.0.0", "forecaster": "transformer", "forecast_ot_c": [35.132, 34.238, 34.642, 35.138, 35.119, 34.952], "max_forecast_ot_c": 35.138, "autoencoder_mse": 0.0812, "is_anomaly": false, "status": "THERMAL_WARNING"}
+{"model_version": "2.0.0", "forecaster": "transformer", "forecast_ot_c": [33.57, 32.852, 33.194, 33.652, 33.61, 33.473], "max_forecast_ot_c": 33.652, "autoencoder_mse": 0.0794, "is_anomaly": false, "status": "NORMAL"}
