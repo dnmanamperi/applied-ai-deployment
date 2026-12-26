@@ -13,9 +13,14 @@ This directory stores execution summaries, hyperparameter configurations, and lo
 
 ---
 
-## 2. Training Convergence & Early Stopping
+## 2. Deep Learning Models (ETTh1 Time-Series)
 
-- **Model Architecture:** Balanced Random Forest Classifier (`RandomForestClassifier` with $120$ estimators, maximum tree depth of $14$, and balanced class weighting).
-- **Optimization Criterion:** Multi-class cross-entropy / Log Loss evaluated on the held-out validation set.
-- **Early Stopping Monitor:** Tracks validation log loss with patience threshold $P = 3$ and minimum delta $\delta = 0.001$.
-- **Checkpoint Serialization:** Fitted model weights and feature contracts are bundled into `artifacts/checkpoints/transformer_fault_v{version}.joblib`.
+All models are selectable via `trainer.model_type` in `configs/config.yaml` and trained with `AdamW`, `CosineAnnealingLR`, `LayerNorm`, `Dropout`, and `EarlyStopper`:
+
+| Model | Syllabus Week | Checkpoint | Best Val MSE |
+| :--- | :--- | :--- | :--- |
+| **LSTMForecaster** | Week 6 (RNNs) | `artifacts/checkpoints/lstm_v2.0.0.pt` | `0.0319` |
+| **TransformerForecaster** | Week 7 (Attention & Transformers) | `artifacts/checkpoints/transformer_v2.0.0.pt` | `0.0205` |
+| **LSTMAutoencoder** | Week 9 (Autoencoders) | `artifacts/checkpoints/autoencoder_v2.0.0.pt` | `0.1237` |
+
+Loss curves (`loss_curve_<model>_v2.0.0.png`) and JSON histories (`training_history_<model>_v2.0.0.json`) are saved in this directory.
