@@ -1,0 +1,172 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Technical Decision Note: Grid Substation Transformer Fault Diagnostic \& AI Incident Dispatch System}
+
+\author{\IEEEauthorblockN{Candidate Submission}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{University of Moratuwa}, Sri Lanka \\
+Continuous Assessment in Applied AI Deployment (MSc in Data Science and AI)}
+}
+
+\maketitle
+
+\begin{abstract}
+Power transformers are among the most expensive assets in high-voltage electricity grids. Overheating over long periods ruins the internal oil and insulation, leading to sudden breakdowns and widespread power cuts. This technical note documents the design and deployment choices made for an applied AI system built on the public ETTh1 benchmark dataset (17,420 hourly readings). The system uses PyTorch deep learning models (Transformer, LSTM, and LSTM Autoencoder) to forecast top-oil temperature and catch unusual telemetry patterns. For operational response, it feeds these predictions to an LLM that drafts IEEE-standard switching orders for technicians. Key design aspects covered include data preprocessing, model evaluation gates, registry approval states, prompt safety filters, offline fallback mechanisms, and rollback procedures.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Transformer, LSTM Autoencoder, Model Evaluation Gate, Model Registry, PII Masking, Circuit Breaker, Rollback.
+\end{IEEEkeywords}
+
+\section{Introduction}
+In power transmission substations, transformers face constantly shifting customer demand and ambient weather conditions. When load current spikes, internal oil temperature ($OT$) rises. If heat stays high, cellulose insulation breaks down at an accelerated rate, eventually triggering short circuits and transformer fires \cite{b1}. Grid operators therefore need two practical tools: a reliable short-term temperature forecast to anticipate dangerous peaks, and an anomaly detector to spot erratic sensor behavior.
+
+This project implements a complete deployment pipeline using the well-known ETDataset (ETTh1) collected from two Chinese provincial substations \cite{b2}. Rather than relying solely on raw numbers or on an unassisted chatbot, the system separates numerical forecasting from emergency text generation. Time-series neural networks run fast inference on incoming telemetry, while a managed foundation model (Google Gemini) generates human-readable switching and maintenance steps when critical alarms fire.
+
+\section{Architectural and Implementation Decisions}
+The software architecture is split into two practical tiers to balance execution speed with operational safety.
+
+\subsection{Data Pipeline and Feature Selection}
+Input data comes from the ETTh1 dataset, which records seven continuous variables at one-hour intervals: high, medium, and low voltage useful and useless loads (\texttt{HUFL}, \texttt{HULL}, \texttt{MUFL}, \texttt{MULL}, \texttt{LUFL}, \texttt{LULL}) plus top Oil Temperature (\texttt{OT}). 
+
+A sliding window of 24 hours ($L=24$) is fed into the models to predict the next 6 hours ($H=6$). Because electricity usage follows strong daily and weekly habits, four cyclic time features ($\sin$ and $\cos$ of the hour and day-of-week) are appended to the input. To prevent future information from leaking into model training, the \texttt{StandardScaler} is fitted strictly on the first 70\% of records (12,194 hourly steps), leaving the remaining 30\% split evenly between validation and testing.
+
+\subsection{Deep Learning Model Selection}
+Three neural network architectures were built and compared:
+\begin{itemize}
+    \item \textbf{Transformer Forecaster:} A Multi-Head Self-Attention model ($d_{\text{model}}=64$, $n_{\text{head}}=4$, 2 layers) with sinusoidal positional encoding \cite{b3}. It gave the best forecasting accuracy on the test set, achieving an MAE of $1.037^\circ\text{C}$ and an $R^2$ of $0.7538$.
+    \item \textbf{LSTM Forecaster:} A standard two-layer recurrent network ($d_{\text{hidden}}=64$, dropout $0.2$) used as a sequential benchmark \cite{b4}. It yielded an MAE of $1.323^\circ\text{C}$ and an $R^2$ of $0.6115$.
+    \item \textbf{LSTM Autoencoder:} An unsupervised encoder-decoder ($d_{\text{latent}}=32$) trained exclusively to compress and reconstruct normal 24-hour telemetry \cite{b5}. When sensor drift, line trips, or data corruption occur, reconstruction Mean Squared Error (MSE) rises. An anomaly is flagged whenever MSE exceeds the calibrated 95th-percentile threshold ($\tau = 0.2073$).
+\end{itemize}
+
+\subsection{Foundation Model for Dispatch Orders}
+When temperatures are projected to cross $85^\circ\text{C}$ or when the autoencoder flags an anomaly, the system calls Google Gemini. The prompt instructs the model to act as a senior grid dispatcher and produce an action plan complying with IEEE C57.104 and NFPA 70E electrical standards.
+
+\subsection{Serving and User Interface}
+\begin{itemize}
+    \item \textbf{FastAPI Backend:} Microservice with validation powered by Pydantic v2. Inference runs in under 25 milliseconds.
+    \item \textbf{Web Dashboard:} A lightweight Chart.js dashboard running at \texttt{/} and \texttt{/dashboard} that plots the 24-hour history alongside the 6-hour forecast trajectory. It lets operators toggle between Transformer and LSTM models and test four pre-configured scenarios.
+    \item \textbf{Security:} Protected with an \texttt{X-API-Key} header. Requests without this header are rejected with HTTP 401.
+    \item \textbf{Tooling:} Built with \texttt{uv} and pinned in \texttt{pyproject.toml} for clean, reproducible setup across team machines.
+\end{itemize}
+
+\section{Model Registration and Release Criteria}
+To stop poor checkpoints from ever reaching production, training and deployment are kept strictly separate.
+
+\subsection{Automated Quality Evaluation Gate}
+Whenever \texttt{src/train.py} finishes, \texttt{src/evaluate.py} runs the candidate model against 2,613 unseen test records. The candidate must satisfy three specific gates:
+\begin{enumerate}
+    \item $\text{MAE} \le 2.50^\circ\text{C}$ (forecasts must stay close to real oil temperature),
+    \item $\text{RMSE} \le 3.50^\circ\text{C}$ (large thermal errors are heavily penalized),
+    \item $R^2 \ge 0.50$ (the model must explain variance better than a flat baseline).
+\end{enumerate}
+If any metric misses its mark, the script exits with code 1. This immediately halts the CI workflow and prevents the checkpoint from being registered.
+
+\begin{table}[htbp]
+\caption{ETTh1 Test-Set Benchmark Evaluation Gate Metrics}
+\label{tab:eval}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{MAE ($^\circ$C)} & \textbf{RMSE ($^\circ$C)} & $\mathbf{R^2}$ & \textbf{Status} \\
+\midrule
+Quality Gate & $\le 2.500$ & $\le 3.500$ & $\ge 0.500$ & Mandatory \\
+Transformer & \textbf{1.037} & \textbf{1.408} & \textbf{0.754} & \textbf{PASSED} \\
+LSTM & 1.323 & 1.769 & 0.612 & \textbf{PASSED} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Model Registry Lifecycle}
+Models that pass the evaluation gate are added to \texttt{artifacts/registry/registry\_manifest.json} in a pending state. Lifecycle states follow three distinct steps:
+\begin{center}
+\small
+[\texttt{PENDING}] $\;\longrightarrow\;$ [\texttt{APPROVED}] $\;\longrightarrow\;$ [\texttt{PRODUCTION}]
+\end{center}
+\begin{itemize}
+    \item \textbf{PENDING\_MANUAL\_APPROVAL:} Checkpoints are stored alongside their SHA-256 hash and evaluation numbers. They cannot be served in production yet.
+    \item \textbf{APPROVED:} A lead operations engineer reviews the evaluation charts and manually approves the model using \texttt{src/registry.py approve}.
+    \item \textbf{ACTIVE\_PRODUCTION:} A dedicated GitHub Actions deployment runner (\texttt{.github/workflows/deploy.yml}) deploys only approved models. Training code and deployment code never run in the same job.
+\end{itemize}
+
+\section{Foundation Model Safety Controls}
+Because hallucinated switching steps in a substation can cause physical injury or electrocution, four practical safety layers were built around the LLM:
+
+\subsection{Pre-Prompt PII and Infrastructure Sanitization}
+Substation logs frequently contain technician names, internal phone numbers, or equipment coordinates. Before sending text to an external API, regex scrubbers clean the input:
+\begin{itemize}
+    \item Technician and engineer names are replaced with \texttt{[REDACTED\_TECHNICIAN]}.
+    \item Mobile numbers and radio call signs are removed.
+    \item Substation access passwords, tokens, and IP addresses are stripped out.
+    \item Substation GPS coordinates are masked to \texttt{[REDACTED\_GPS\_COORDINATES]}.
+\end{itemize}
+
+\subsection{Strict JSON Output Validation}
+The LLM is not allowed to return free-form conversational text. Its output must parse into a typed Pydantic schema (\texttt{HandoverDispatchPlan}):
+\begin{itemize}
+    \item Urgency must match one of four valid levels: \texttt{LOW}, \texttt{MEDIUM}, \texttt{HIGH}, or \texttt{CRITICAL\_EMERGENCY}.
+    \item Switching steps are enforced as an ordered list where each step must state the target breaker/isolator, action verb, and safety confirmation check.
+    \item Mandates valid NFPA 70E Arc Flash PPE ratings.
+\end{itemize}
+
+\subsection{Deterministic Electrical Guardrails}
+Before any generated text is displayed to operators, rule-based logic verifies key electrical safety invariants:
+\begin{itemize}
+    \item \textbf{Breaker Interlocking:} Rejects any procedure that tries to close an earth switch while upstream circuit breakers are still closed.
+    \item \textbf{PPE Check:} Automatically overrides and upgrades PPE to Arc Flash Category 4 whenever oil boiling or severe arcing risks are detected.
+\end{itemize}
+
+\section{Failure Handling and Circuit Breaker}
+Cloud LLM APIs can drop requests, hit quota rate limits, or time out during bad internet connectivity. During a transformer thermal spike, control room dispatchers cannot be left staring at an HTTP 500 error screen.
+
+To guarantee uptime, a \textbf{Circuit Breaker Fallback} was added:
+\begin{itemize}
+    \item If the Gemini call times out, crashes, or fails Pydantic schema checks, the exception is caught immediately.
+    \item The code drops back to a hardcoded, deterministic IEEE C57 switching template based directly on the Transformer's temperature peak and autoencoder anomaly score.
+    \item The response sets \texttt{"fallback\_engaged": true} so operators know an offline template was used.
+\end{itemize}
+
+\section{Rollback Strategy and Verification}
+If a newly deployed checkpoint behaves erratically or predicts poorly on live telemetry, the team can roll back in three steps:
+\begin{enumerate}
+    \item \textbf{Point Registry to Previous Stable Version:} The operator runs:
+    \begin{center}
+    \small\texttt{python src/registry.py rollback --target-version 1.0.0}
+    \end{center}
+    This updates the active pointer in the manifest and logs the operator ID, timestamp, and version diff in \texttt{rollback\_history}.
+    \item \textbf{Hot-Reload Without Service Restart:} The FastAPI server listens for pointer updates and reloads model weights into memory without dropping active HTTP connections or restarting Docker containers.
+    \item \textbf{Automated Smoke Verification:} The rollback script immediately sends a test probe to \texttt{POST /predict} and checks that:
+    \begin{itemize}
+        \item The endpoint returns HTTP 200 OK,
+        \item The \texttt{model\_version} key in the JSON body matches \texttt{v1.0.0},
+        \item Response time remains under 50 milliseconds.
+    \end{itemize}
+\end{enumerate}
+
+\section{Conclusion}
+By pairing fast PyTorch models (Transformer, LSTM, and Autoencoder) with human sign-off gates, prompt sanitization, electrical guardrails, and an offline circuit breaker, this setup delivers a dependable, safe temperature monitoring tool for power grid substations.
+
+\begin{thebibliography}{00}
+\bibitem{b1} IEEE Guide for Loading Mineral-Oil-Immersed Transformers and Step-Voltage Regulators, IEEE Standard C57.91-2011, 2012.
+\bibitem{b2} H. Zhou, S. Zhang, J. Peng, S. Zhang, J. Li, H. Xiong, and W. Zhang, ``Informer: Beyond efficient transformer for long sequence time-series forecasting,'' in \textit{Proc. AAAI Conf. Humanit. Artif. Intell.}, vol. 35, no. 12, pp. 11106--11115, 2021.
+\bibitem{b3} A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser, and I. Polosukhin, ``Attention is all you need,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 30, pp. 5998--6008, 2017.
+\bibitem{b4} S. Hochreiter and J. Schmidhuber, ``Long short-term memory,'' \textit{Neural Comput.}, vol. 9, no. 8, pp. 1735--1780, 1997.
+\bibitem{b5} P. Malhotra, A. Ramakrishnan, G. Anand, L. Vig, P. Agarwal, and G. Shroff, ``LSTM-based encoder-decoder for multi-sensor anomaly detection,'' in \textit{Proc. ICML Workshop Anomaly Detect.}, 2016.
+\end{thebibliography}
+
+\end{document}
